@@ -1,6 +1,7 @@
 import os
 import json
 import urllib.request
+import urllib.error
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
@@ -16,13 +17,19 @@ RSS_FEEDS = [
     ("연합뉴스 경제", "https://www.yna.co.kr/rss/economy.xml"),
 ]
 
+GEMINI_CANDIDATE_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
+]
+
 KST = timezone(timedelta(hours=9))
 
 
 def fetch_rss_headlines(max_items=9):
     """공개 RSS에서 최신 경제 뉴스 제목, 출처, 원문 URL만 안전하게 수집합니다."""
     collected = []
-    headers = {"User-Agent": "MoneySenseBot/1.0 (+Educational Economics Summary)"}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; MoneySenseBot/1.0)"}
 
     for source_name, url in RSS_FEEDS:
         try:
@@ -50,6 +57,49 @@ def fetch_rss_headlines(max_items=9):
             break
 
     return collected[:max_items]
+
+
+def call_gemini_with_fallback(api_key, prompt):
+    """사용 가능한 Gemini 모델을 순서대로 시도하며 JSON 응답을 받아옵니다."""
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.4,
+            "responseMimeType": "application/json",
+        },
+    }
+    encoded_body = json.dumps(payload).encode("utf-8")
+    last_error = None
+
+    for model_name in GEMINI_CANDIDATE_MODELS:
+        endpoint = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={api_key}"
+        )
+        req = urllib.request.Request(
+            endpoint,
+            data=encoded_body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+                text_output = result["candidates"][0]["content"]["parts"][0]["text"]
+                return json.loads(text_output), model_name
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="ignore")
+            except Exception:
+                pass
+            print(f"[안내] 모델 {model_name} 호출 실패 (HTTP {e.code}): {err_body[:200]}")
+            last_error = RuntimeError(f"{model_name} 호출 실패 (HTTP {e.code})")
+        except Exception as e:
+            print(f"[안내] 모델 {model_name} 예외 발생: {e}")
+            last_error = e
+
+    raise last_error or RuntimeError("모든 Gemini 모델 호출에 실패했습니다.")
 
 
 def generate_moneysense_json(headlines):
@@ -177,30 +227,12 @@ def generate_moneysense_json(headlines):
 }}
 """
 
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.4,
-            "responseMimeType": "application/json",
-        },
-    }
+    parsed, used_model = call_gemini_with_fallback(api_key, prompt)
+    print(f"[정보] 사용된 Gemini 모델: {used_model}")
 
-    req = urllib.request.Request(
-        endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        result = json.loads(resp.read().decode("utf-8"))
-        text_output = result["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(text_output)
-
-        if "articles" not in parsed or len(parsed["articles"]) < 1:
-            raise ValueError("생성된 JSON에 articles 배열이 비어 있습니다.")
-        return parsed
+    if "articles" not in parsed or len(parsed["articles"]) < 1:
+        raise ValueError("생성된 JSON에 articles 배열이 비어 있습니다.")
+    return parsed
 
 
 def main():
