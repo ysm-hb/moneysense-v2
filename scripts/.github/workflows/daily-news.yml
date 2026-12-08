@@ -1,0 +1,41 @@
+name: Daily Economic News Auto-Update
+
+on:
+  schedule:
+    # 매일 한국시간(KST) 오전 8시 00분 실행 (UTC 기준 전날 23:00)
+    - cron: '0 23 * * *'
+  # GitHub Actions 탭에서 수동으로 즉시 실행 테스트 가능
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 저장소 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 환경 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 경제 뉴스 수집 및 AI 창작 JSON 생성
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/update_news.py
+
+      - name: 변경된 news-data.json 자동 커밋 및 푸시
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "MoneySense Daily Bot"
+          git add news-data.json
+          if git diff --staged --quiet; then
+            echo "변경된 뉴스 데이터가 없습니다."
+          else
+            git commit -m "chore: 오늘의 경제 뉴스 자동 업데이트 ($(date +'%Y-%m-%d'))"
+            git push
+          fi
