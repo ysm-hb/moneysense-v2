@@ -19,8 +19,9 @@ RSS_FEEDS = [
 
 GEMINI_CANDIDATE_MODELS = [
     "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
     "gemini-2.0-flash",
-    "gemini-1.5-flash",
+    "gemini-2.0-flash-lite",
 ]
 
 KST = timezone(timedelta(hours=9))
@@ -60,7 +61,7 @@ def fetch_rss_headlines(max_items=9):
 
 
 def call_gemini_with_fallback(api_key, prompt):
-    """사용 가능한 Gemini 모델을 순서대로 시도하며 JSON 응답을 받아옵니다."""
+    """사용 가능한 Gemini 모델을 동적 조회 및 후보 목록 순으로 시도하며 JSON 응답을 받아옵니다."""
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
@@ -71,7 +72,27 @@ def call_gemini_with_fallback(api_key, prompt):
     encoded_body = json.dumps(payload).encode("utf-8")
     last_error = None
 
-    for model_name in GEMINI_CANDIDATE_MODELS:
+    # 1. ListModels를 호출해 현재 API 키에서 generateContent를 지원하는 모델 목록을 동적으로 확보합니다.
+    discovered_models = []
+    try:
+        list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
+        with urllib.request.urlopen(list_url, timeout=15) as list_resp:
+            list_data = json.loads(list_resp.read().decode("utf-8"))
+            for m in list_data.get("models", []):
+                methods = m.get("supportedGenerationMethods") or []
+                raw_name = (m.get("name") or "").replace("models/", "")
+                if "generateContent" in methods and "flash" in raw_name.lower():
+                    discovered_models.append(raw_name)
+    except Exception as e:
+        print(f"[안내] 사용 가능 모델 목록 조회 중 경고(기본 후보 목록으로 진행): {e}")
+
+    # 2. 동적으로 찾은 Flash 모델을 앞세우고, 사전 정의된 후보 목록을 이어서 중복 없이 시도합니다.
+    ordered_models = []
+    for candidate in discovered_models + GEMINI_CANDIDATE_MODELS:
+        if candidate and candidate not in ordered_models:
+            ordered_models.append(candidate)
+
+    for model_name in ordered_models:
         endpoint = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{model_name}:generateContent?key={api_key}"
