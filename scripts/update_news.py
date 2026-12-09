@@ -44,13 +44,31 @@ def is_text_generation_model(model_name):
     if not lowered:
         return False
     return not any(keyword in lowered for keyword in EXCLUDED_MODEL_KEYWORDS)
-                        link = (link_el.text or "").strip()
-                        if title and link:
-                            collected.append({
-                                "sourceName": source_name,
-                                "rawTitle": title,
-                                "sourceUrl": link,
-                            })
+
+
+def fetch_rss_headlines(max_items=9):
+    """공개 경제 RSS 피드에서 핵심 헤드라인과 원문 링크만 수집합니다."""
+    collected = []
+    headers = {"User-Agent": "Mozilla/5.0 MoneySenseBot/1.0"}
+
+    for source_name, feed_url in RSS_FEEDS:
+        try:
+            req = urllib.request.Request(feed_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                xml_bytes = resp.read()
+            root = ET.fromstring(xml_bytes)
+            for item in root.findall(".//item"):
+                title_el = item.find("title")
+                link_el = item.find("link")
+                if title_el is not None and link_el is not None:
+                    title = (title_el.text or "").strip()
+                    link = (link_el.text or "").strip()
+                    if title and link:
+                        collected.append({
+                            "sourceName": source_name,
+                            "rawTitle": title,
+                            "sourceUrl": link,
+                        })
         except Exception as e:
             print(f"[경고] RSS 수집 실패 ({source_name}): {e}")
 
