@@ -285,7 +285,7 @@
     <section id="step2-section" class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-slate-100 space-y-5 animate-fade-up">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-emeraldLight text-brand-emerald text-xs font-extrabold">
-          STEP 2 · 10초 시나리오 퀴즈 (3문제)
+          STEP 2 · 10초 시나리오 퀴즈 (뉴스당 3문제)
         </span>
         <span id="quiz-progress-badge" class="text-xs font-extrabold text-brand-blue bg-brand-blueLight px-2.5 py-1 rounded-lg">
           1 / 3 문제
@@ -343,8 +343,8 @@
             📝 오답노트 확인하기
           </button>
           <button id="next-quiz-btn" onclick="goToNextQuizQuestion()"
-            class="px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
-            <span id="next-quiz-btn-label">다음 문제 풀기 (2/3)</span>
+            class="px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 shadow-sm">
+            <span id="next-quiz-btn-label">다음 퀴즈로 넘어가기 (2/3)</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -1541,9 +1541,9 @@
 
       const nextBtnLabel = document.getElementById('next-quiz-btn-label');
       if (appState.quizIndex < quizList.length - 1) {
-        nextBtnLabel.textContent = `다음 문제 풀기 (${appState.quizIndex + 2}/${quizList.length})`;
+        nextBtnLabel.textContent = `다음 퀴즈로 넘어가기 (${appState.quizIndex + 2}/${quizList.length})`;
       } else {
-        nextBtnLabel.textContent = '다음 경제 뉴스 보러가기';
+        nextBtnLabel.textContent = '다음 경제 뉴스로 넘어가기';
       }
 
       const pObj = PERSONAS.find(p => p.id === appState.persona) || PERSONAS[0];
@@ -1567,6 +1567,7 @@
       if (appState.quizIndex < quizList.length - 1) {
         selectQuizQuestion(appState.quizIndex + 1);
         document.getElementById('step2-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`다음 퀴즈(${appState.quizIndex + 1}/${quizList.length})로 넘어왔어요!`);
       } else {
         goToNextNews();
       }
