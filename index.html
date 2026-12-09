@@ -2,616 +2,1998 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>머니센스 (MoneySense) - 내 지갑 번역 &amp; 경제 시나리오 퀴즈</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3182F6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="머니센스" />
+  <title>머니센스 (MoneySense) - 내 지갑 번역기 & 경제 시나리오 퀴즈</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Pretendard & Noto Sans KR Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#191F28',
+              blue: '#3182F6',
+              blueDark: '#1B64DA',
+              blueLight: '#E8F3FF',
+              emerald: '#00C471',
+              emeraldLight: '#E6F9F0',
+              red: '#F04452',
+              redLight: '#FFEBEE',
+              amber: '#FF9F00',
+              amberLight: '#FFF8E6',
+              bg: '#F2F4F6',
+              subtext: '#4E5968',
+              muted: '#8B95A1'
+            }
+          },
+          boxShadow: {
+            'card': '0 4px 20px rgba(25, 31, 40, 0.04)',
+            'card-active': '0 8px 28px rgba(49, 130, 246, 0.14)',
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
     body {
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f6f9;
-      color: #191f28;
+      background-color: #F2F4F6;
+      color: #191F28;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .term-chip {
+      display: inline-block;
+      border-bottom: 2px dashed #3182F6;
+      background-color: rgba(49, 130, 246, 0.09);
+      color: #1B64DA;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .term-chip:hover,
+    .term-chip.active {
+      background-color: #3182F6;
+      color: #FFFFFF;
+      border-bottom-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
-<body>
-  <div id="root"></div>
+<body class="min-h-screen flex flex-col">
 
-  <script type="text/babel">
-    const { useState, useMemo } = React;
+  <!-- 1. TOP STICKY HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="scrollToTop()">
+        <div class="w-9 h-9 rounded-2xl bg-brand-blue flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight text-brand-navy">머니센스</span>
+            <span id="header-level-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-brand-blueLight text-brand-blue">Lv.1 경제 새싹</span>
+          </div>
+          <p class="text-[11px] text-brand-muted hidden sm:block">내 지갑 기준 경제 번역 & 시나리오 퀴즈</p>
+        </div>
+      </div>
 
+      <!-- Economic Sense Score, Study Drawer & About Info -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openAboutModal()"
+          class="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/80 text-brand-subtext hover:text-brand-navy transition"
+          title="머니센스 서비스 소개">
+          <i data-lucide="info" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openStudyDrawer('vocab')"
+          class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-brand-navy text-xs font-extrabold transition"
+          title="내 금융 단어장 및 오답노트">
+          <span>📚</span>
+          <span class="hidden sm:inline">단어장</span>
+          <span id="header-vocab-count" class="text-brand-blue">0</span>
+        </button>
+        <div class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs font-extrabold">
+          <span>🔥</span>
+          <span id="header-streak">1일 연속</span>
+        </div>
+        <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-brand-blueLight border border-blue-200/70 text-brand-blue text-xs font-extrabold">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span><span id="header-score">120</span>점</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Persona Selector Bar -->
+    <div class="bg-slate-50/90 border-t border-slate-100">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-brand-subtext flex items-center gap-1.5">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-brand-blue"></i>
+            내 상황(페르소나) 선택 <span class="font-normal text-brand-muted">· 누르면 지갑 분석이 즉시 바뀝니다</span>
+          </span>
+        </div>
+        <div id="persona-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ALL-CLEAR MASTER BANNER -->
+    <section id="all-clear-banner" class="hidden rounded-3xl bg-gradient-to-r from-amber-500 via-orange-500 to-brand-blue p-5 sm:p-6 text-white shadow-lg animate-fade-up">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold">
+            <span>👑 오늘의 경제 마스터 달성!</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold">오늘의 경제 퀴즈를 모두 완주했어요!</h2>
+          <p class="text-xs text-amber-100">완주 보너스 +50점이 지급되었습니다. 인스타 스토리에 오늘의 성적표를 공유해 보세요!</p>
+        </div>
+        <button onclick="shareReportCardSmart()"
+          class="shrink-0 py-3 px-5 rounded-2xl bg-white text-brand-navy hover:bg-amber-50 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm">
+          <span>📲</span>
+          <span>완주 카드 공유하기</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. SAMPLE ECONOMIC NEWS 3 TABS -->
+    <section class="space-y-2.5 animate-fade-up">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm sm:text-base font-extrabold text-brand-navy flex items-center gap-1.5">
+          <span>📰 오늘의 경제 뉴스 3선</span>
+          <span id="news-updated-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-blueLight text-brand-blue">오늘 업데이트</span>
+        </h2>
+        <span class="text-xs text-brand-muted">뉴스를 선택해 지갑 영향 확인</span>
+      </div>
+      <div id="news-selector-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- 3. STEP 1: WALLET TRANSLATOR -->
+    <section id="step1-section" class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-slate-100 space-y-5 animate-fade-up">
+      <!-- Step Header -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-blueLight text-brand-blue text-xs font-extrabold">
+          STEP 1 · 내 지갑 번역기
+        </span>
+        <div class="flex items-center gap-2">
+          <a id="news-source-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-bold text-brand-blue hover:underline items-center gap-1">
+            <span id="news-source-name">원문 보기</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+          <span id="news-tag-badge" class="text-xs font-bold text-brand-subtext bg-slate-100 px-2.5 py-1 rounded-lg">
+            금리
+          </span>
+        </div>
+      </div>
+
+      <!-- News Headline -->
+      <div class="space-y-1">
+        <span class="text-xs font-semibold text-brand-muted">오늘의 헤드라인</span>
+        <h1 id="news-headline" class="text-lg sm:text-xl font-extrabold text-brand-navy leading-snug">
+          <!-- Rendered by JS -->
+        </h1>
+      </div>
+
+      <!-- 1-Line Analogy Translation Box -->
+      <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 sm:p-5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-brand-blue flex items-center gap-1">
+            <span>🐣 1줄 일상 비유 번역</span>
+          </span>
+          <span class="text-[11px] text-brand-muted font-medium">파란 밑줄 용어를 눌러보세요</span>
+        </div>
+        <p id="news-analogy-summary" class="text-sm sm:text-[15px] text-brand-navy leading-relaxed font-medium">
+          <!-- Rendered by JS -->
+        </p>
+      </div>
+
+      <!-- Interactive Term Analogy Card (Hidden by default) -->
+      <div id="term-tooltip-card" class="hidden rounded-2xl bg-brand-amberLight border border-amber-200 p-4 sm:p-5 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">💡</span>
+            <span id="tooltip-term-name" class="text-sm font-extrabold text-amber-950">용어</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900">단어장 자동 저장됨</span>
+          </div>
+          <button onclick="closeTermCard()" class="text-xs font-bold text-amber-800 hover:text-amber-950 px-2 py-1 rounded-lg">
+            닫기 ✕
+          </button>
+        </div>
+        <p id="tooltip-term-body" class="text-xs sm:text-sm text-amber-950/90 leading-relaxed">
+          <!-- Rendered by JS -->
+        </p>
+      </div>
+
+      <!-- Persona-Specific Wallet Impact Card -->
+      <div id="wallet-impact-box" class="rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 space-y-3.5 transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="impact-icon" class="text-xl">🌱</span>
+            <h3 class="text-sm sm:text-base font-extrabold text-brand-navy">
+              <span id="impact-persona-title" class="text-brand-blue">사회초년생</span> 지갑에 미치는 영향
+            </h3>
+          </div>
+          <span id="impact-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-emerald text-white">
+            저축 유리
+          </span>
+        </div>
+
+        <div id="impact-metrics" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- Rendered by JS -->
+        </div>
+
+        <p id="impact-detail-text" class="text-xs sm:text-sm text-brand-subtext leading-relaxed">
+          <!-- Rendered by JS -->
+        </p>
+
+        <div class="pt-3 border-t border-slate-200/75 flex flex-col sm:flex-row sm:items-center gap-2">
+          <span class="shrink-0 self-start text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-brand-navy text-white">
+            1분 액션 팁
+          </span>
+          <p id="impact-action-text" class="text-xs sm:text-sm font-bold text-brand-navy leading-snug">
+            <!-- Rendered by JS -->
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. STEP 2: 10-SECOND SCENARIO QUIZ (3 QUESTIONS PER NEWS) -->
+    <section id="step2-section" class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-slate-100 space-y-5 animate-fade-up">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-emeraldLight text-brand-emerald text-xs font-extrabold">
+          STEP 2 · 10초 시나리오 퀴즈 (3문제)
+        </span>
+        <span id="quiz-progress-badge" class="text-xs font-extrabold text-brand-blue bg-brand-blueLight px-2.5 py-1 rounded-lg">
+          1 / 3 문제
+        </span>
+      </div>
+
+      <!-- 3-Question Step Tabs -->
+      <div id="quiz-step-tabs" class="grid grid-cols-3 gap-2">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="space-y-1.5">
+        <h2 id="quiz-question" class="text-base sm:text-lg font-extrabold text-brand-navy leading-snug">
+          <!-- Rendered by JS -->
+        </h2>
+        <p id="quiz-subcontext" class="text-xs sm:text-sm text-brand-subtext">
+          <!-- Rendered by JS -->
+        </p>
+      </div>
+
+      <!-- 3 Multiple-Choice Options -->
+      <div id="quiz-options-list" class="space-y-2.5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- 5. STEP 3: RESULT FEEDBACK & REPORT CARD (Revealed on Answer) -->
+    <section id="step3-section" class="hidden space-y-4 animate-fade-up">
+      <!-- Detailed Choice Explanation Card -->
+      <div id="result-explanation-card" class="rounded-3xl p-5 sm:p-7 border-2 space-y-4 bg-white shadow-card">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="result-emoji" class="text-2xl sm:text-3xl">🏆</span>
+            <div>
+              <h3 id="result-headline" class="text-base sm:text-lg font-extrabold text-brand-navy">최고의 선택!</h3>
+              <p id="result-subline" class="text-xs text-brand-subtext">현명한 의사결정으로 지갑을 지켰습니다.</p>
+            </div>
+          </div>
+          <span id="result-money-pill" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold">
+            +32만 원 이자 방어 성공!
+          </span>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200/70 space-y-1.5">
+          <div class="text-xs font-extrabold text-brand-blue">💡 왜 이 선택이 유리/불리할까요?</div>
+          <p id="result-reason-text" class="text-xs sm:text-sm text-brand-navy leading-relaxed">
+            <!-- Rendered by JS -->
+          </p>
+        </div>
+
+        <!-- Next Question CTA inside Feedback Card -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button onclick="openStudyDrawer('wrong')"
+            class="text-xs font-extrabold text-brand-subtext hover:text-brand-navy underline">
+            📝 오답노트 확인하기
+          </button>
+          <button id="next-quiz-btn" onclick="goToNextQuizQuestion()"
+            class="px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+            <span id="next-quiz-btn-label">다음 문제 풀기 (2/3)</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shareable Report Card -->
+      <div class="rounded-3xl bg-gradient-to-br from-[#191F28] via-[#222B3A] to-[#1B64DA] p-6 sm:p-7 text-white shadow-xl space-y-5 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-white/5 pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-brand-blue/25 pointer-events-none"></div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-white/15 text-blue-200">
+            STEP 3 · 오늘의 머니센스 리포트
+          </span>
+          <span class="text-xs text-slate-300 font-medium" id="report-persona-tag">사회초년생 모드</span>
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-xs sm:text-sm text-blue-200 font-medium">오늘의 시뮬레이션 성적표</p>
+          <h3 id="report-rank-headline" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            경제 감각 상위 12% 🛡️
+          </h3>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-white/10 p-3 text-center">
+            <div class="text-[11px] text-slate-300">시뮬레이션 효과</div>
+            <div id="report-money-stat" class="text-sm sm:text-base font-extrabold text-emerald-300 mt-0.5 truncate">+32만 원 방어</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 p-3 text-center">
+            <div class="text-[11px] text-slate-300">획득 센스 점수</div>
+            <div id="report-score-stat" class="text-sm sm:text-base font-extrabold text-white mt-0.5">+30점</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 p-3 text-center">
+            <div class="text-[11px] text-slate-300">연속 학습</div>
+            <div id="report-streak-stat" class="text-sm sm:text-base font-extrabold text-amber-300 mt-0.5">1일째 🔥</div>
+          </div>
+        </div>
+
+        <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+          <button onclick="shareReportCardSmart()"
+            class="flex-1 py-3.5 px-5 rounded-2xl bg-brand-emerald text-white hover:opacity-95 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-sm active:scale-[0.99]">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span>인스타·카톡 원탭 공유</span>
+          </button>
+          <button onclick="downloadReportCardImage()"
+            class="py-3.5 px-4 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-sm active:scale-[0.99]">
+            <i data-lucide="image-down" class="w-4 h-4"></i>
+            <span>스토리 PNG 저장</span>
+          </button>
+          <button onclick="copyReportCardText()"
+            class="py-3.5 px-4 rounded-2xl bg-white text-brand-navy hover:bg-blue-50 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-sm active:scale-[0.99]">
+            <i data-lucide="copy" class="w-4 h-4 text-brand-blue"></i>
+            <span>텍스트 복사</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PWA INSTALL GUIDE & EDUCATIONAL DISCLAIMER -->
+    <section class="rounded-2xl bg-white/90 border border-slate-200/90 p-4 sm:p-5 text-xs text-brand-subtext space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="text-base">📲</span>
+          <div>
+            <p class="font-extrabold text-brand-navy">스마트폰 홈 화면에 앱처럼 추가하기</p>
+            <p class="text-[11px] text-brand-muted">아이폰 Safari [공유 → 홈 화면에 추가] · 갤럭시 Chrome [메뉴 → 앱 설치]</p>
+          </div>
+        </div>
+        <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-1.5 rounded-xl bg-brand-blue text-white font-extrabold text-xs">
+          앱 설치하기
+        </button>
+      </div>
+      <div class="space-y-1">
+        <p class="font-extrabold text-brand-navy">📌 교육 및 시뮬레이션 안내 (Disclaimer)</p>
+        <p class="leading-relaxed text-brand-muted">
+          머니센스(MoneySense)의 일상 비유, 페르소나별 분석, 10초 시나리오 퀴즈 및 가상 방어 금액은 경제 개념 이해를 돕기 위한 <strong class="text-brand-subtext">교육 및 시뮬레이션 목적의 참고 자료</strong>이며, 특정 금융상품이나 종목의 매수·매도를 권유하지 않습니다.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-brand-muted space-y-1.5">
+    <p class="font-bold text-brand-subtext">머니센스 (MoneySense) — 어려운 경제 뉴스를 내 지갑 언어로</p>
+    <p>
+      <button onclick="openAboutModal()" class="underline hover:text-brand-blue font-semibold">서비스 소개 & 운영 원칙 보기</button>
+    </p>
+  </footer>
+
+  <!-- ABOUT MODAL -->
+  <div id="about-modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[85vh] flex flex-col shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💡</span>
+          <h3 class="text-base sm:text-lg font-extrabold text-brand-navy">머니센스(MoneySense) 소개</h3>
+        </div>
+        <button onclick="closeAboutModal()" class="p-1.5 rounded-xl bg-slate-100 text-brand-subtext hover:text-brand-navy">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-3.5 text-xs sm:text-sm text-brand-subtext leading-relaxed pr-1">
+        <div class="rounded-2xl bg-brand-blueLight/70 border border-blue-200/70 p-4 space-y-1">
+          <p class="font-extrabold text-brand-navy">1. 왜 만들었나요?</p>
+          <p>사회초년생·직장인·자취생이 매일 쏟아지는 금리·환율·증시 뉴스를 "그래서 내 통장엔 어떤 영향이 있지?"라는 관점으로 1분 만에 이해하도록 돕기 위해 기획했습니다.</p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-1">
+          <p class="font-extrabold text-brand-navy">2. 어떻게 운영되나요?</p>
+          <p>매일 오전 8시 자동화 파이프라인이 주요 경제 헤드라인을 분석해 100% 창작 일상 비유, 4가지 페르소나별 지갑 영향, 단계별 시나리오 퀴즈 9문제로 재구성합니다.</p>
+        </div>
+        <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 space-y-1">
+          <p class="font-extrabold text-brand-navy">3. 안심하고 학습하세요 (100% 교육용)</p>
+          <p>회원가입이나 개인정보를 수집하지 않으며, 특정 금융상품이나 종목의 매수·매도를 권유하지 않는 순수 금융 문해력 교육 시뮬레이션입니다.</p>
+        </div>
+      </div>
+
+      <button onclick="closeAboutModal()" class="w-full py-3 rounded-2xl bg-brand-navy text-white font-extrabold text-sm">
+        확인했어요
+      </button>
+    </div>
+  </div>
+
+  <!-- STUDY DRAWER MODAL (금융 단어장 & 오답노트) -->
+  <div id="study-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[82vh] flex flex-col shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button id="tab-vocab-btn" onclick="switchDrawerTab('vocab')"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-navy text-white">
+            📚 내 금융 단어장
+          </button>
+          <button id="tab-wrong-btn" onclick="switchDrawerTab('wrong')"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-brand-subtext">
+            📝 오답노트
+          </button>
+        </div>
+        <button onclick="closeStudyDrawer()" class="p-1.5 rounded-xl bg-slate-100 text-brand-subtext hover:text-brand-navy">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Flashcard Quiz Mode Bar -->
+      <div id="vocab-quiz-toolbar" class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-2xl px-3.5 py-2.5">
+        <span class="text-xs font-bold text-brand-subtext">🧠 플래시카드 암기 모드 (뜻 가리기)</span>
+        <button id="flashcard-toggle-btn" onclick="toggleFlashcardMode()"
+          class="px-3 py-1 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-brand-navy transition">
+          OFF
+        </button>
+      </div>
+
+      <div id="study-drawer-body" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-3">
+    <div class="bg-brand-navy text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-bold whitespace-nowrap">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-emerald shrink-0"></i>
+      <span id="toast-msg">저장되었습니다!</span>
+    </div>
+  </div>
+
+  <!-- Hidden textarea & canvas -->
+  <textarea id="clipboard-buffer" class="sr-only" aria-hidden="true"></textarea>
+  <canvas id="share-card-canvas" width="1080" height="1920" class="hidden"></canvas>
+
+  <script>
+    // ==========================================
+    // 1. DEFAULT FALLBACK DATA (PERSONAS & NEWS)
+    // ==========================================
     const PERSONAS = [
-      { id: 'newbie', label: '사회초년생', badge: '월급·첫 적금' },
-      { id: 'worker', label: '영끌 직장인', badge: '주담대·이자 방어' },
-      { id: 'investor', label: '개미 투자자', badge: '주식·환율 민감' },
-      { id: 'single', label: '자취생', badge: '생활물가·체감 지갑' }
+      { id: 'newbie', label: '사회초년생', tag: '월급관리', icon: '🌱' },
+      { id: 'worker', label: '영끌 직장인', tag: '대출/부동산', icon: '🏠' },
+      { id: 'investor', label: '개미 투자자', tag: '주식/ETF', icon: '📈' },
+      { id: 'single', label: '자취생', tag: '생활비/물가', icon: '🍜' }
     ];
 
-    const NEWS_DATA = [
+    const SAMPLE_NEWS = [
       {
-        id: 'rate-hold-hawkish',
-        tag: '금리·통화정책',
-        badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
-        headline: '한은, 기준금리 동결했지만 "인하 서두르지 않는다" 매파적 시그널',
-        sourceLabel: '한국은행·주요 경제보도 종합',
-        oneLineSummary:
-          '오늘 기준금리는 그대로지만, "이자 깎아주는 시기는 더 늦어질 수 있다"고 선을 그은 날이에요. 비유하자면 매달 내는 할부·이자 청구서의 바람막이가 당장 걷히지 않는 상황입니다.',
-        terms: [
-          {
-            term: '기준금리',
-            analogy: '나라 경제의 수도꼭지 수압',
-            detail: '한국은행이 시중은행에 돈을 빌려줄 때 기준이 되는 금리예요. 이게 높으면 대출 이자와 예금 이자가 함께 움직이는 출발점이 됩니다.'
-          },
-          {
-            term: '매파적 시그널',
-            analogy: '물가 잡으려고 브레이크에 발 올려둔 상태',
-            detail: '물가 상승 압력을 경계하며 금리를 쉽게 내리지 않겠다는 태도를 뜻해요. 시장에서는 당분간 이자 부담이 길어질 수 있다는 신호로 읽습니다.'
-          }
-        ],
-        walletImpact: {
+        id: 'news-rate',
+        category: '금리',
+        shortTitle: '한국은행 기준금리 동결 및 고금리 장기화 시사',
+        headline: '한국은행, 기준금리 연 3.25% 동결… "물가·가계부채 안정까지 고금리 장기화 시사"',
+        analogySummary: '동네 카페 사장님(시중은행)들이 원두 도매상(한국은행)에서 돈을 빌려오는 기본 가격인 {{기준금리}}가 그대로 유지됐어요. 당분간 대출 이자라는 \'치킨값\'은 비싸게 유지되고, 반대로 은행에 돈을 맡길 때 받는 {{예대마진}} 기반 예금 이자 혜택은 조금 더 이어진다는 뜻입니다.',
+        terms: {
+          '기준금리': '치킨집 사장님(시중은행)들이 도매상(한국은행)에서 닭을 떼어오는 기본 가격이에요. 이 가격이 비싸게 유지되면 우리 동네 치킨값(대출 이자)도 쉽게 내려가지 않아요!',
+          '예대마진': '카페 사장님이 1,000원에 원두를 사 와서(예금 이자) 손님에게 3,000원에 커피를 팔 때(대출 이자) 남는 2,000원의 차익을 말해요. 금리가 높을수록 은행의 이자 장사 폭이 커집니다.'
+        },
+        impacts: {
           newbie: {
-            title: '예·적금 이자 매력 유지, 섣부른 빚투는 신중',
-            impact: '단기 여유자금을 굴리는 파킹통장·정기예금 금리 메리트가 당분간 이어질 수 있어요. 첫 투자나 신용대출은 금리 경로를 확인하며 보수적으로 접근하는 편이 안전합니다.',
-            action: '비상금 계좌 금리와 우대조건을 한 번 더 점검해 보세요.'
+            badge: '저축 유리',
+            badgeType: 'positive',
+            metrics: [
+              { label: '수입(이자)', value: '예·적금 고금리 유지 ↗', tone: 'good' },
+              { label: '지출', value: '신용대출 이자 부담 지속', tone: 'neutral' },
+              { label: '자산 전략', value: '파킹통장·특판 적금 최적기', tone: 'good' }
+            ],
+            detail: '대출이 거의 없고 월급을 모아 시드머니를 불리는 사회초년생에게는 나쁘지 않은 소식이에요. 시중은행의 연 3~4%대 고금리 예·적금과 파킹통장 혜택을 조금 더 누릴 수 있습니다.',
+            action: '입출금 통장에 잠자고 있는 월급 여유분을 연 3% 이상 주는 파킹통장이나 단기 특판 적금으로 옮기세요.'
           },
           worker: {
-            title: '변동금리 이자 숨통 트이기까지 시간 필요',
-            impact: '금리가 바로 내려갈 것이라는 기대만 믿고 버티기보다, 고정금리·대환 조건과 상환 여력을 현실적으로 계산해야 하는 구간입니다.',
-            action: '매달 빠져나가는 원리금 상환액과 여유 현금흐름을 확인해 보세요.'
+            badge: '지출 주의',
+            badgeType: 'warning',
+            metrics: [
+              { label: '수입', value: '실질 가처분 소득 감소 ↘', tone: 'bad' },
+              { label: '지출(이자)', value: '주담대·전세대출 고금리 지속', tone: 'bad' },
+              { label: '자산 전략', value: '변동금리 → 대환대출 점검', tone: 'neutral' }
+            ],
+            detail: '금리가 빨리 내려갈 거라 기대했던 영끌 직장인에게는 가장 뼈아픈 뉴스예요. 매달 월급날 빠져나가는 주택담보대출·전세대출 원리금 부담이 예상보다 길어집니다.',
+            action: '상여금이나 여유 자금이 생기면 투자보다 연 4~5%대 변동금리 대출 원금 일부를 먼저 상환해 이자 지출을 줄이세요.'
           },
           investor: {
-            title: '성장주 할인율 부담 & 채권·현금 흐름 체크',
-            impact: '금리 인하 기대가 뒤로 밀리면 미래 이익 비중이 큰 자산은 변동성이 커질 수 있습니다. 현금 비중과 이자·배당 현금흐름의 균형을 살필 시점입니다.',
-            action: '포트폴리오 내 현금성 자산 비중과 금리 민감도를 점검해 보세요.'
+            badge: '옥석 가리기',
+            badgeType: 'neutral',
+            metrics: [
+              { label: '성장주', value: '이자 부담에 단기 숨고르기', tone: 'bad' },
+              { label: '배당·채권', value: '고배당주·채권 이자 매력 부각', tone: 'good' },
+              { label: '자산 전략', value: '현금 비중 20% 확보 권장', tone: 'neutral' }
+            ],
+            detail: '고금리가 오래가면 빚을 내서 투자하는 기업(성장주)은 이자 비용 때문에 주가가 주춤할 수 있어요. 반면 현금을 많이 쥔 가치주나 고배당주, 채권 투자는 유리해집니다.',
+            action: '빚투(신용융자) 비중이 있다면 즉시 정리하고, 포트폴리오 일부를 배당 ETF나 단기 채권형 상품으로 분산하세요.'
           },
           single: {
-            title: '체감 생활비·월세·카드 할부 관리가 핵심',
-            impact: '당장 내일 치킨값이 오르는 뉴스는 아니지만, 고금리 장기화는 전월세 보증금 대출이나 카드 할부 이자 부담을 길게 끌고 갈 수 있습니다.',
-            action: '리볼빙·할부 잔액을 줄이고 고정 지출을 먼저 정리해 보세요.'
+            badge: '보증금 체크',
+            badgeType: 'warning',
+            metrics: [
+              { label: '생활비', value: '카드 할부 수수료 부담 ↗', tone: 'bad' },
+              { label: '주거비', value: '전세대출 이자 vs 월세 비교 필수', tone: 'neutral' },
+              { label: '자산 전략', value: '청년 전세대출·버팀목 활용', tone: 'good' }
+            ],
+            detail: '고금리가 길어지면 집주인들이 대출 이자 부담 때문에 전세 대신 월세를 선호하게 돼요. 자취생 입장에서는 전세대출 이자와 월세 중 무엇이 유리한지 꼼꼼히 따져봐야 합니다.',
+            action: '이사나 재계약을 앞두고 있다면 시중은행 일반 대출 대신 정부 지원 저금리 전세대출 자격부터 조회해 보세요.'
           }
         },
-        quiz: {
-          question: '금리 인하 기대가 뒤로 밀린 상황에서, 당장 6개월 안에 쓸 비상금 500만 원을 두려 한다면 어떤 선택이 가장 무난할까요?',
-          options: [
-            {
-              id: 'A',
-              text: '언제든 꺼내 쓸 수 있는 단기 유동성 계좌(파킹통장 등)에 보관한다',
-              correct: true,
-              delta: '+18만 원 방어 효과 (가상 시뮬레이션)',
-              percentile: '상위 14%',
-              feedback:
-                '단기 사용 예정 자금은 원금 변동 위험과 유동성 제약을 피하는 것이 우선입니다. 금리 인하가 지연되는 국면에서는 단기 이자 수익과 즉시 인출 가능성을 함께 챙기는 접근이 유리합니다.'
-            },
-            {
-              id: 'B',
-              text: '6개월 뒤 쓸 돈이지만 전액을 고변동성 단기 테마주에 넣는다',
-              correct: false,
-              delta: '-35만 원 변동성 노출 (가상 시뮬레이션)',
-              percentile: '하위 38%',
-              feedback:
-                '6개월 내 지출이 예정된 돈은 가격 하락 시 손실을 확정할 위험이 큽니다. 단기 생활비·비상금은 수익률보다 안전성과 유동성을 먼저 따져야 합니다.'
-            },
-            {
-              id: 'C',
-              text: '중도해지 불이익이 큰 장기 상품에 3년 묶어둔다',
-              correct: false,
-              delta: '-12만 원 유동성 제약 (가상 시뮬레이션)',
-              percentile: '중위 52%',
-              feedback:
-                '6개월 뒤 필요한 자금을 장기간 묶어두면 정작 돈이 필요할 때 이자 손실이나 해지 페널티를 겪을 수 있습니다. 자금의 사용 시점에 만기·유동성을 맞추는 것이 중요합니다.'
-            }
-          ]
-        }
+        quizzes: [
+          {
+            stepLabel: 'Q1 개념',
+            question: '한국은행이 기준금리를 동결했다는 소식이 전해졌을 때, 시중은행 대출 금리의 일반적인 흐름은?',
+            subcontext: '기준금리는 은행들이 자금을 조달하는 기준점 역할을 합니다.',
+            options: [
+              {
+                text: '① 기준금리가 그대로이므로 기존 대출 이자 부담도 당분간 유지될 가능성이 크다',
+                isBest: true,
+                scoreDelta: 20,
+                gradeTitle: '정확한 개념 이해!',
+                gradeSub: '기준금리와 시중금리의 연결고리를 정확히 짚었어요.',
+                moneyBadge: '+20만 원 금리 감각 획득',
+                rankText: '경제 감각 상위 12% 🛡️',
+                explanation: '기준금리가 동결되면 은행의 조달 비용 기준이 내려가지 않기 때문에, 가계대출 금리 역시 빠르게 낮아지기 어렵습니다.'
+              },
+              {
+                text: '② 동결되었으니 내일부터 모든 주택담보대출 이자가 자동으로 절반 줄어든다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '개념을 다시 확인해 봐요!',
+                gradeSub: '동결은 금리를 올리지도 내리지도 않고 유지한다는 뜻이에요.',
+                moneyBadge: '-15만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '금리 동결은 현재 수준을 유지한다는 의미이며, 대출 이자가 줄어들려면 금리 인하 사이클과 시장금리 하락이 이어져야 합니다.'
+              },
+              {
+                text: '③ 은행 예금 금리만 갑자기 2배로 오르고 대출 금리는 0%가 된다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '현실과 다른 시나리오예요!',
+                gradeSub: '예금과 대출 금리는 시장 금리 흐름에 연동되어 움직입니다.',
+                moneyBadge: '-20만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '예금과 대출 금리는 모두 기준금리와 채권 시장 금리를 반영해 함께 움직이므로 한쪽만 극단적으로 변하지 않습니다.'
+              }
+            ]
+          },
+          {
+            stepLabel: 'Q2 실전',
+            question: '고금리가 예상보다 길어지는 상황! 당장 1,000만 원의 여유자금이 생겼다면 가장 현명한 선택은?',
+            subcontext: '현재 연 4.8% 변동금리 신용대출 1,000만 원을 보유하고 있는 상황이라고 가정해 보세요.',
+            options: [
+              {
+                text: '① 연 4.8% 변동금리 대출 원금을 즉시 중도 상환한다',
+                isBest: true,
+                scoreDelta: 30,
+                gradeTitle: '최고의 선택!',
+                gradeSub: '확정 수익률 4.8%를 챙긴 완벽한 지갑 방어예요.',
+                moneyBadge: '+48만 원 이자 방어 성공!',
+                rankText: '경제 감각 상위 9% 🛡️',
+                explanation: '고금리 시기에는 "빚을 갚는 것"이 세금도 안 떼고 원금 손실 위험도 없는 가장 확실한 재테크입니다. 연 4.8% 대출을 갚으면 은행 예금(세후 약 3%대)보다 훨씬 큰 확정 이자를 아끼게 됩니다.'
+              },
+              {
+                text: '② 연 3.2% 파킹통장에 1,000만 원을 그대로 넣어둔다',
+                isBest: false,
+                scoreDelta: 15,
+                gradeTitle: '아쉽지만 선방!',
+                gradeSub: '원금은 지켰지만 이자 역마진이 발생했어요.',
+                moneyBadge: '-16만 원 이자 손실 발생',
+                rankText: '경제 감각 상위 38% 👍',
+                explanation: '파킹통장으로 연 3.2% 이자를 받더라도 대출 이자로 연 4.8%가 빠져나가면 결국 매년 16만 원씩 손해를 보게 됩니다. 비상금 200~300만 원만 남기고 대출부터 갚는 게 유리해요.'
+              },
+              {
+                text: '③ 고수익을 노리고 변동성 큰 급등 테마주에 전액 투자한다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '지갑 위기 경보!',
+                gradeSub: '고금리 압박 속에서 원금 손실 위험까지 떠안았어요.',
+                moneyBadge: '-120만 원 자산 변동 위험',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '고금리 장기화 구간에서는 기업들의 실적 부담이 커져 테마주 변동성이 극심해집니다. 4.8% 확정 대출 이자를 내면서 불확실한 주식에 올인하는 건 매우 위험한 선택이에요.'
+              }
+            ]
+          },
+          {
+            stepLabel: 'Q3 방어',
+            question: '사회초년생이 고금리 시기에 월급을 모을 때, 통장 쪼개기 습관으로 가장 알맞은 것은?',
+            subcontext: '매달 고정 생활비 외에 80만 원의 저축 여력이 생기는 직장인 상황입니다.',
+            options: [
+              {
+                text: '① 비상금은 입출금이 자유로운 파킹통장에, 목표 자금은 특판 적금에 분리해 넣는다',
+                isBest: true,
+                scoreDelta: 25,
+                gradeTitle: '완벽한 통장 설계!',
+                gradeSub: '유동성과 금리 혜택을 동시에 챙긴 모범 답안이에요.',
+                moneyBadge: '+25만 원 이자 효율 개선',
+                rankText: '경제 감각 상위 10% 🛡️',
+                explanation: '비상금과 정기 저축을 분리하면 갑작스러운 지출에도 적금을 중도 해지하지 않고 고금리 만기 이자를 끝까지 지킬 수 있습니다.'
+              },
+              {
+                text: '② 이자 0.1% 일반 입출금 통장 하나에 월급과 비상금을 전부 섞어 둔다',
+                isBest: false,
+                scoreDelta: 10,
+                gradeTitle: '이자 기회를 놓치고 있어요!',
+                gradeSub: '고금리 시기의 이자 혜택을 거의 받지 못하는 구조예요.',
+                moneyBadge: '-14만 원 기회비용 발생',
+                rankText: '경제 감각 상위 45% 👍',
+                explanation: '입출금 통장에 돈을 그대로 두면 물가 상승률에도 못 미치는 이자만 받게 되므로 계좌 목적별 분리가 필요합니다.'
+              },
+              {
+                text: '③ 저축은 전혀 하지 않고 고금리 카드 리볼빙·할부로 소비를 늘린다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '고금리 역풍 주의!',
+                gradeSub: '카드 리볼빙·할부 수수료는 고금리 시기에 더욱 치명적이에요.',
+                moneyBadge: '-45만 원 수수료 부담 위험',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '카드 리볼빙과 장기 할부는 매우 높은 수수료율이 적용되므로 고금리 시기에는 반드시 피해야 할 지출 습관입니다.'
+              }
+            ]
+          }
+        ]
       },
       {
-        id: 'usd-krw-volatility',
-        tag: '환율·해외소비',
-        badgeColor: 'bg-amber-50 text-amber-800 border-amber-200',
-        headline: '원/달러 환율 변동성 확대… 해외직구·유학·수입물가 촉각',
-        sourceLabel: '외환시장·산업동향 요약',
-        oneLineSummary:
-          '달러 값이 출렁이면서 같은 100달러짜리 물건을 사도 원화로 내는 돈이 달라지는 상황이에요. 비유하자면 해외여행이나 직구할 때 환전소 전광판 숫자가 바쁘게 오르락내리락하는 모습입니다.',
-        terms: [
-          {
-            term: '원/달러 환율',
-            analogy: '미국 달러 1개를 데려오는 데 필요한 원화 값',
-            detail: '환율이 오른다는 것은 원화 가치가 상대적으로 낮아져 달러를 살 때 원화를 더 많이 내야 한다는 뜻이에요. 수입 물가와 해외 결제 금액에 영향을 줍니다.'
-          },
-          {
-            term: '수입물가',
-            analogy: '바다 건너 들어오는 재료의 원가',
-            detail: '원유, 원자재, 식료품 등 해외에서 사 오는 물건의 가격이에요. 환율이 오르면 국내 완제품 가격에도 시차를 두고 반영될 수 있습니다.'
-          }
-        ],
-        walletImpact: {
+        id: 'news-fx',
+        category: '환율',
+        shortTitle: '원/달러 환율 1,400원대 돌파, 수입 물가 비상',
+        headline: '원/달러 환율 1,410원 돌파… 해외직구·항공권·수입 먹거리 줄인상 비상',
+        analogySummary: '우리나라 돈(원화)과 미국 돈(달러)의 교환 비율인 {{원/달러 환율}}이 1,400원을 훌쩍 넘었어요. 예전엔 1,100원 주고 사 오던 1달러짜리 미국산 밀가루와 기름을 이제 1,410원 줘야 사 올 수 있어서, 동네 빵집과 카페의 {{수입 물가}}가 줄줄이 오르는 중입니다.',
+        terms: {
+          '원/달러 환율': '우리 돈 1,000원짜리 지폐 몇 장을 줘야 미국 1달러짜리 지폐 1장과 바꿀 수 있는지 보여주는 가격표예요. 환율이 1,400원으로 올랐다는 건 우리 돈의 힘이 약해졌다는 뜻입니다.',
+          '수입 물가': '우리나라에서 나지 않는 석유, 밀가루, 커피 원두, 아이폰 같은 물건을 외국에서 사 올 때 드는 비용이에요. 환율이 오르면 수입 물가가 먼저 오르고, 몇 달 뒤 마트와 식당 가격표도 같이 오릅니다.'
+        },
+        impacts: {
           newbie: {
-            title: '해외 구독·직구 결제와 여행 경비 환전 타이밍 주의',
-            impact: '달러 기반 결제 서비스나 해외 직구, 여행 경비를 한꺼번에 환전할 때 체감 비용이 커질 수 있습니다. 분할 환전이나 원화/외화 결제 수수료를 비교해 보세요.',
-            action: '정기 결제 중인 달러 구독 서비스와 여행 환전 계획을 확인해 보세요.'
+            badge: '외화 지출 주의',
+            badgeType: 'warning',
+            metrics: [
+              { label: '소비', value: '해외직구·여행 경비 15% 급등 ↗', tone: 'bad' },
+              { label: '저축', value: '외화 통장 신규 가입 고점 부담', tone: 'neutral' },
+              { label: '자산 전략', value: '불필요한 외화 결제 일시정지', tone: 'good' }
+            ],
+            detail: '해외직구로 옷이나 전자기기를 사거나 해외여행을 준비하던 사회초년생은 체감 가격이 확 비싸졌어요. 지금 달러를 한꺼번에 바꾸면 가장 비싼 값에 살 위험이 큽니다.',
+            action: '당장 급하지 않은 해외직구 장바구니 결제를 미루고, 여행 경비는 무료 환전 앱으로 소액씩 나눠서 환전하세요.'
           },
           worker: {
-            title: '에너지·원자재 연동 생활비와 연봉·자산 통화 분산 점검',
-            impact: '환율 상승이 길어지면 수입 원자재 비중이 높은 품목의 가격 압력이 커질 수 있습니다. 급여가 원화 중심인 만큼 자산과 지출의 통화 노출도를 살펴보세요.',
-            action: '외화 자산 비중과 해외 결제 카드 수수료 조건을 점검해 보세요.'
+            badge: '금리 인하 지연',
+            badgeType: 'warning',
+            metrics: [
+              { label: '대출 이자', value: '물가 자극으로 금리 인하 늦어짐', tone: 'bad' },
+              { label: '생활비', value: '주유비·관리비 고정 지출 증가', tone: 'bad' },
+              { label: '자산 전략', value: '비상금 2개월 치 현금 확보', tone: 'neutral' }
+            ],
+            detail: '환율이 오르면 기름값과 수입 물가가 뛰어서 한국은행이 대출 금리를 내리기 어려워져요. 자차 출퇴근 직장인은 주유비와 대출 이자 압박을 동시에 받게 됩니다.',
+            action: '주유 할인 신용카드 혜택을 점검하고, 고환율로 금리 인하가 늦어질 상황에 대비해 고정비를 10% 줄이세요.'
           },
           investor: {
-            title: '환차손·환차익과 수출·내수 업종 명암 교차',
-            impact: '미국 주식이나 달러 자산은 환율 상승 시 원화 환산 평가액이 높아질 수 있지만, 반대로 환율이 꺾일 때는 환차손 가능성도 함께 고려해야 합니다.',
-            action: '해외 투자 계좌의 환전 비용과 목표 보유 기간을 다시 확인해 보세요.'
+            badge: '환차익 vs 고점',
+            badgeType: 'positive',
+            metrics: [
+              { label: '보유 미국주식', value: '환율 상승분만큼 원화 수익 ↗', tone: 'good' },
+              { label: '신규 환전', value: '1,400원대 고점 환전 부담', tone: 'warning' },
+              { label: '자산 전략', value: '수출 대형주(자동차·반도체) 주목', tone: 'good' }
+            ],
+            detail: '이미 미국 주식이나 달러 자산을 갖고 있다면 주가가 그대로여도 환차익 덕분에 계좌 평가액이 쑥 올랐을 거예요! 국내 증시에서는 수출 기업들이 환율 효과를 톡톡히 봅니다.',
+            action: '미국 주식 적립식 투자를 할 때 한 번에 큰돈을 환전하지 말고 매주 소액 자동 환전으로 평균 환율을 낮추세요.'
           },
           single: {
-            title: '장바구니 물가·배달/외식 원가 부담 체크',
-            impact: '식재료나 생활용품 중 수입 원재료 비중이 큰 항목은 가격 변동 영향을 받을 수 있습니다. 할인 행사나 PB 상품 활용으로 장보기 단가를 관리해 보세요.',
-            action: '자주 사는 식료품·생활용품의 단가와 대체품을 비교해 보세요.'
+            badge: '장바구니 비상',
+            badgeType: 'warning',
+            metrics: [
+              { label: '식비', value: '커피·빵·배달비 줄인상 압력 ↗', tone: 'bad' },
+              { label: '공과금', value: '전기·도시가스 원가 상승 부담', tone: 'bad' },
+              { label: '자산 전략', value: '편의점·배달 줄이고 마트 장보기', tone: 'good' }
+            ],
+            detail: '커피 원두, 식용유, 밀가루, 전기·가스 원료를 거의 수입에 의존하기 때문에 1인 가구 자취생의 식비와 생활비 타격이 가장 직접적으로 나타납니다.',
+            action: '이번 달 카페 커피와 배달 앱 지출 상한선을 정해두고, 1+1 마트 생필품 위주로 장바구니 예산을 방어하세요.'
           }
         },
-        quiz: {
-          question: '환율 변동성이 커진 시기에 3개월 뒤 해외여행 경비(약 1,000달러 규모)를 준비한다면 어떤 방법이 유리할까요?',
-          options: [
-            {
-              id: 'A',
-              text: '한 번에 몰아서 사기보다 남은 기간 동안 여러 번 나누어 환전한다',
-              correct: true,
-              delta: '+14만 원 평균단가 관리 효과 (가상 시뮬레이션)',
-              percentile: '상위 18%',
-              feedback:
-                '단기 환율 고점을 한 번에 맞출 확률은 낮기 때문에, 목표 시점까지 분할 환전하면 매입 평균단가를 고르게 가져갈 수 있습니다.'
-            },
-            {
-              id: 'B',
-              text: '환율 전망만으로 전액을 단기 레버리지 상품에 넣는다',
-              correct: false,
-              delta: '-42만 원 변동성 위험 (가상 시뮬레이션)',
-              percentile: '하위 29%',
-              feedback:
-                '여행 경비처럼 목적이 분명한 자금을 고위험·고변동성 상품에 넣으면 정작 출국 시점에 원금이 줄어들 위험이 큽니다.'
-            },
-            {
-              id: 'C',
-              text: '출국 당일 공항에서 급하게 전액 현금으로 바꾼다',
-              correct: false,
-              delta: '-9만 원 환전 우대 차이 (가상 시뮬레이션)',
-              percentile: '중위 49%',
-              feedback:
-                '공항 현장 환전은 우대율이 낮거나 수수료가 불리한 경우가 많습니다. 모바일 환전 우대율과 수령 조건을 미리 비교하는 것이 유리합니다.'
-            }
-          ]
-        }
+        quizzes: [
+          {
+            stepLabel: 'Q1 개념',
+            question: '원/달러 환율이 1,200원에서 1,410원으로 올랐다는 것은 어떤 의미일까요?',
+            subcontext: '환율 숫자가 커질 때 원화 가치와 수입 가격의 관계를 떠올려 보세요.',
+            options: [
+              {
+                text: '① 1달러를 사기 위해 원화를 더 많이 줘야 하므로 수입 물가 상승 압력이 커진다',
+                isBest: true,
+                scoreDelta: 20,
+                gradeTitle: '정확한 환율 해석!',
+                gradeSub: '원화 가치 하락과 수입 물가의 연결을 정확히 이해했어요.',
+                moneyBadge: '+20만 원 환율 감각 획득',
+                rankText: '경제 감각 상위 11% 🛡️',
+                explanation: '환율 상승은 원화 대비 달러 가치가 높아졌다는 뜻이며, 외국에서 들여오는 원자재·식재료의 원화 환산 가격을 끌어올립니다.'
+              },
+              {
+                text: '② 해외직구 물건을 살 때 원화로 내는 결제 금액이 더 저렴해진다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '반대로 해석했어요!',
+                gradeSub: '환율이 오르면 같은 달러 가격표라도 원화 결제액은 비싸져요.',
+                moneyBadge: '-15만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '100달러짜리 상품은 1,200원일 때 12만 원이지만 1,410원일 때는 14만 1,000원으로 원화 부담이 커집니다.'
+              },
+              {
+                text: '③ 국내 카페 원두나 밀가루 가격에는 전혀 영향을 주지 않는다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '생활 물가 연결을 놓쳤어요!',
+                gradeSub: '원두와 밀가루는 수입 비중이 높아 환율 영향을 크게 받아요.',
+                moneyBadge: '-15만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '우리나라는 곡물·원두·에너지의 수입 의존도가 높아 고환율이 지속되면 외식·식품 물가에도 영향을 미칩니다.'
+              }
+            ]
+          },
+          {
+            stepLabel: 'Q2 실전',
+            question: '원/달러 환율이 1,410원대로 치솟은 지금, 3개월 뒤 해외여행 경비 200만 원을 환전해야 한다면?',
+            subcontext: '환율 변동성이 매우 크고, 수수료 없이 실시간 환전이 가능한 핀테크 앱을 쓸 수 있는 상황입니다.',
+            options: [
+              {
+                text: '① 무료 환전 앱을 활용해 3개월간 매주 조금씩 나눠서 분할 환전한다',
+                isBest: true,
+                scoreDelta: 30,
+                gradeTitle: '최고의 선택!',
+                gradeSub: '고환율 변동성 리스크를 완벽하게 분산했어요.',
+                moneyBadge: '+32만 원 환전·수수료 방어!',
+                rankText: '경제 감각 상위 11% 🛡️',
+                explanation: '환율이 1,400원대 고점일 때는 한 번에 전액을 바꾸면 최고가에 살 위험이 큽니다. 수수료 우대 앱으로 여러 주에 걸쳐 나눠 바꾸면 환율 하락 시 평균 단가를 안전하게 낮출 수 있어요.'
+              },
+              {
+                text: '② 환율이 무조건 1,200원으로 떨어질 거라 믿고 출국 전날까지 버틴다',
+                isBest: false,
+                scoreDelta: 15,
+                gradeTitle: '아쉽지만 선방!',
+                gradeSub: '환율 방향을 100% 맞히는 건 전문가도 어려워요.',
+                moneyBadge: '-18만 원 환율 변동 노출',
+                rankText: '경제 감각 상위 42% 👍',
+                explanation: '국제 정세나 미국 금리 발표에 따라 환율이 단기간에 1,450원까지 더 오를 수도 있습니다. 한쪽 방향에 베팅하기보다 분할 환전으로 대응하는 것이 훨씬 안전합니다.'
+              },
+              {
+                text: '③ 출국 당일 공항 은행 환전소 창구에서 현금으로 한 번에 다 바꾼다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '지갑 위기 경보!',
+                gradeSub: '고환율에 비싼 공항 수수료까지 이중으로 냈어요.',
+                moneyBadge: '-25만 원 환전 수수료 손실',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '공항 환전소는 일반 모바일 앱보다 환전 수수료(스프레드)가 훨씬 비쌉니다. 고환율 시기에 공항에서 한 번에 바꾸면 여행 시작 전부터 큰돈을 수수료로 날리게 돼요.'
+              }
+            ]
+          },
+          {
+            stepLabel: 'Q3 방어',
+            question: '고환율로 수입 식재료·배달 물가가 오를 때 1인 가구의 생활비 방어 전략으로 가장 좋은 것은?',
+            subcontext: '월 식비 예산을 초과하지 않으면서 생활의 질을 지키는 습관입니다.',
+            options: [
+              {
+                text: '① 주간 식비 한도를 정하고 배달·카페 빈도를 줄여 장보기 중심으로 전환한다',
+                isBest: true,
+                scoreDelta: 25,
+                gradeTitle: '현명한 생활비 방어!',
+                gradeSub: '고정처럼 새어나가는 변동 식비를 정확히 통제했어요.',
+                moneyBadge: '+22만 원 월 생활비 절감',
+                rankText: '경제 감각 상위 9% 🛡️',
+                explanation: '배달비와 외식 단가가 오를 때는 주간 예산을 미리 떼어두고 직접 조리·장보기 비중을 높이는 것이 가장 즉각적인 지출 방어 효과를 냅니다.'
+              },
+              {
+                text: '② 물가가 올랐으니 아예 예산을 세우지 않고 신용카드 할부로 결제한다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '지출 통제 위험!',
+                gradeSub: '생활비를 할부로 넘기면 다음 달 고정비 부담이 눈덩이처럼 커져요.',
+                moneyBadge: '-30만 원 카드값 누적 위험',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '소모성 식비를 신용카드 할부로 결제하면 다음 달 월급이 미리 잠식되어 악순환이 생깁니다.'
+              },
+              {
+                text: '③ 할인율과 단위 가격을 비교하지 않고 매일 편의점 정가로만 구매한다',
+                isBest: false,
+                scoreDelta: 10,
+                gradeTitle: '조금만 더 꼼꼼히!',
+                gradeSub: '단위 가격과 행사 품목만 챙겨도 식비를 크게 아낄 수 있어요.',
+                moneyBadge: '-12만 원 장바구니 초과 지출',
+                rankText: '경제 감각 상위 44% 👍',
+                explanation: '동일 품목이라도 마트·온라인 단위당 가격과 1+1 행사를 활용하면 체감 물가 상승분을 상당 부분 상쇄할 수 있습니다.'
+              }
+            ]
+          }
+        ]
       },
       {
-        id: 'semiconductor-ai-capex',
-        tag: '산업·실적',
-        badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        headline: 'AI 서버 투자 확대 속 반도체·전력망 설비투자 경쟁 가열',
-        sourceLabel: '산업·증시 브리핑 요약',
-        oneLineSummary:
-          'AI 데이터센터가 커지면서 고성능 칩과 전기를 안정적으로 보내는 설비 투자가 늘어나고 있어요. 비유하자면 고속도로 차선을 넓히고 변전소를 증설하면서 관련 부품 주문이 몰리는 장면입니다.',
-        terms: [
-          {
-            term: '설비투자(CAPEX)',
-            analogy: '공장·기계·전력망을 짓는 미래 대비 지출',
-            detail: '기업이 앞으로 더 많이 만들고 팔기 위해 공장이나 장비, 인프라에 쓰는 돈이에요. 당장 현금이 나가지만 미래 생산 능력과 연결됩니다.'
-          },
-          {
-            term: '실적 가이던스',
-            analogy: '회사가 스스로 내놓는 다음 분기 성적표 예고',
-            detail: '기업 경영진이 앞으로 매출이나 이익이 어느 정도 나올지 제시하는 전망치예요. 실제 성적이 예고보다 좋으면 시장이 긍정적으로 반응하곤 합니다.'
-          }
-        ],
-        walletImpact: {
+        id: 'news-semi',
+        category: '증시/반도체',
+        shortTitle: '글로벌 AI 반도체 수요 급증 및 실적 서프라이즈',
+        headline: '글로벌 빅테크 AI 데이터센터 투자 폭증… 국내 반도체·전력기기 실적 서프라이즈',
+        analogySummary: '전 세계 IT 거인들이 인공지능(AI) 공장을 짓는 데 돈을 쏟아부으면서, 핵심 부품인 메모리 반도체를 만드는 한국 기업들이 시장 예상치를 훨씬 뛰어넘는 {{실적 서프라이즈}}를 기록했어요. 덕분에 기업의 기초 체력을 보여주는 {{PER}} 대비 주가가 매력적이라는 평가가 나오고 있습니다.',
+        terms: {
+          '실적 서프라이즈': '시장 전문가들이 "이 회사가 이번에 100원 정도 벌겠지?"라고 예상했는데, 뚜껑을 열어보니 150원이나 벌어버린 깜짝 성적표예요. 주가가 힘차게 오르는 가장 건강한 이유입니다.',
+          'PER': '주가수익비율이에요. 치킨집이 1년에 1,000만 원을 버는데 가게 권리금(시가총액)이 1억 원이면 PER은 10배예요. 숫자가 낮을수록 버는 돈에 비해 주가가 저렴하다는 뜻입니다.'
+        },
+        impacts: {
           newbie: {
-            title: 'AI·반도체 뉴스에 휩쓸리기보다 분산·적립 원칙 유지',
-            impact: '화제성이 높은 산업일수록 단기 급등락이 심할 수 있습니다. 뉴스 헤드라인만 보고 한 번에 큰돈을 넣기보다 감당 가능한 금액으로 원칙을 세우는 것이 좋습니다.',
-            action: '투자 예산 한도와 손실 감내 범위를 먼저 숫자로 정해 보세요.'
+            badge: '투자 입문 기회',
+            badgeType: 'positive',
+            metrics: [
+              { label: '투자 환경', value: '국내 대표 산업 성장세 확인 ↗', tone: 'good' },
+              { label: '주의점', value: '뉴스 직후 추격 매수 주의', tone: 'warning' },
+              { label: '자산 전략', value: '소액 지수 ETF 적립식 연습', tone: 'good' }
+            ],
+            detail: '주식 투자를 시작해 보고 싶은 사회초년생에게 산업 흐름을 배우기 좋은 시점이에요. 다만 남들이 다 "대박"을 외칠 때 한 번에 큰돈을 넣으면 단기 고점에 물릴 수 있어 주의해야 합니다.',
+            action: '개별 종목 하나에 올인하기보다 매달 월급의 10% 이내 소액으로 반도체·코스피 대표 ETF를 적립식으로 경험해 보세요.'
           },
           worker: {
-            title: '관련 산업 채용·성과 연동 및 가계 현금흐름 균형',
-            impact: '반도체·IT·전력 인프라 관련 업종이나 협력사에서는 수주와 투자 흐름이 업황 체감에 영향을 줄 수 있습니다. 본업 소득 안정성과 비상금 확보를 함께 챙기세요.',
-            action: '업황 변동에 대비한 비상금(최소 3~6개월 생활비)을 점검해 보세요.'
+            badge: '연금계좌 활용',
+            badgeType: 'positive',
+            metrics: [
+              { label: '연말정산', value: '연금저축·IRP 세액공제 혜택 ↗', tone: 'good' },
+              { label: '지출 주의', value: '대출 내서 주식 투자(빚투) 금지', tone: 'bad' },
+              { label: '자산 전략', value: '절세 계좌 내 반도체 ETF 편입', tone: 'good' }
+            ],
+            detail: '직장인이라면 일반 계좌에서 단타를 치기보다 연말정산 세액공제 혜택이 있는 연금저축펀드나 IRP 계좌를 통해 반도체·AI 산업의 장기 성장에 올라타는 것이 훨씬 유리합니다.',
+            action: '올해 연금저축·IRP 세액공제 한도가 남아있다면 여유 자금을 납입해 세금 환급과 장기 투자를 동시에 챙기세요.'
           },
           investor: {
-            title: '수혜 기대와 투자비 부담·실적 확인의 균형',
-            impact: '설비투자가 늘면 공급망 기업에는 기회가 되지만, 투자 비용 회수 속도나 실적 기대치에 따라 주가 변동성이 커질 수 있습니다. 분할 매수와 비중 관리가 중요합니다.',
-            action: '단일 섹터 쏠림이 지나치지 않은지 전체 포트폴리오 비중을 확인해 보세요.'
+            badge: '강력 모멘텀',
+            badgeType: 'positive',
+            metrics: [
+              { label: '수익 기회', value: 'AI 반도체·전력기기 실적 호조 ↗', tone: 'good' },
+              { label: '변동성', value: '단기 급등 후 차익실현 매물 주의', tone: 'neutral' },
+              { label: '자산 전략', value: '목표 수익 도달 시 분할 익절', tone: 'good' }
+            ],
+            detail: 'AI 투자가 단순 기대감이 아니라 실제 숫자(실적 서프라이즈)로 증명되고 있어요. 반도체 대형주뿐만 아니라 데이터센터 전력망·변압기 관련 기업까지 온기가 퍼지고 있습니다.',
+            action: '이미 보유 중이라면 목표 수익률 구간에서 일부 분할 익절해 수익을 확정하고, 신규 진입은 눌림목 분할 매수로 접근하세요.'
           },
           single: {
-            title: '전기요금·디지털 기기 교체 주기 계획적 관리',
-            impact: '데이터센터·전력망 이슈는 장기적인 에너지 효율과 인프라 중요성을 보여주지만, 당장 내 지갑에서는 스마트폰·노트북 등 고가 기기 충동구매를 줄이는 것이 체감 효과가 큽니다.',
-            action: '당장 꼭 필요한 기기인지 48시간 뒤 다시 생각해 보세요.'
+            badge: '소액 자산 증식',
+            badgeType: 'neutral',
+            metrics: [
+              { label: '생활비', value: '당장 월세·식비 직접 변화 없음', tone: 'neutral' },
+              { label: '저축 습관', value: '커피값 아껴 우량 자산 모으기', tone: 'good' },
+              { label: '자산 전략', value: 'ISA 계좌로 비과세 투자 시작', tone: 'good' }
+            ],
+            detail: '당장 이번 달 자취방 월세나 식비에 직접적인 영향은 없지만, 월급만 모아서는 전세 보증금을 마련하기 어려운 시대에 우량 기업 성장의 과실을 나누는 계기로 삼을 수 있어요.',
+            action: '비과세 혜택이 있는 중개형 ISA 계좌를 개설해 배달비 아낀 돈 5만 원씩 우량 ETF를 모으는 루틴을 만들어 보세요.'
           }
         },
-        quiz: {
-          question: '관심 산업의 투자 확대 뉴스가 쏟아지며 주가 변동성이 커졌을 때, 초보 투자자가 취하기 좋은 기본 원칙은 무엇일까요?',
-          options: [
-            {
-              id: 'A',
-              text: '자신의 위험 감수 한도 안에서 비중과 분할 매수 계획을 세워 접근한다',
-              correct: true,
-              delta: '+22만 원 리스크 관리 효과 (가상 시뮬레이션)',
-              percentile: '상위 11%',
-              feedback:
-                '호재성 뉴스가 많을수록 단기 과열과 조정이 함께 나타날 수 있습니다. 감당 가능한 비중과 분할 접근으로 변동성 충격을 줄이는 것이 핵심입니다.'
-            },
-            {
-              id: 'B',
-              text: '남들이 수익 인증을 올리는 것을 보고 대출까지 끌어 전액 몰빵한다',
-              correct: false,
-              delta: '-48만 원 과열 구간 리스크 (가상 시뮬레이션)',
-              percentile: '하위 24%',
-              feedback:
-                '기대감이 높아진 구간에서 무리한 레버리지를 쓰면 작은 조정에도 심리적 압박과 손실이 크게 확대될 수 있습니다.'
-            },
-            {
-              id: 'C',
-              text: '아무 기준 없이 매일 단타 매매를 반복하며 뉴스마다 갈아탄다',
-              correct: false,
-              delta: '-16만 원 잦은 매매 비용 노출 (가상 시뮬레이션)',
-              percentile: '중위 46%',
-              feedback:
-                '기준 없는 잦은 매매는 수수료·세금과 판단 피로를 늘릴 수 있습니다. 자신만의 투자 기준과 보유 기간을 먼저 세우는 것이 중요합니다.'
-            }
-          ]
-        }
+        quizzes: [
+          {
+            stepLabel: 'Q1 개념',
+            question: '기업이 시장 예상치보다 훨씬 높은 영업이익을 발표하는 "실적 서프라이즈"가 중요한 이유는?',
+            subcontext: '막연한 소문과 실제 숫자로 증명된 실적을 구분해 보세요.',
+            options: [
+              {
+                text: '① 단순 기대감이 아니라 실제 기업의 이익 창출력이 숫자로 증명되었기 때문이다',
+                isBest: true,
+                scoreDelta: 20,
+                gradeTitle: '정확한 기업 분석 관점!',
+                gradeSub: '주가의 본질인 이익 성장을 정확히 짚었어요.',
+                moneyBadge: '+20만 원 분석 감각 획득',
+                rankText: '경제 감각 상위 10% 🛡️',
+                explanation: '실적 서프라이즈는 기업의 실제 매출과 이익이 예상보다 강하다는 신호이므로 산업의 기초 체력을 확인하는 핵심 지표입니다.'
+              },
+              {
+                text: '② 실적 서프라이즈가 나오면 이후 주가는 단 하루도 하락하지 않고 오르기만 한다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '단기 변동성을 주의하세요!',
+                gradeSub: '좋은 실적이 나와도 단기 차익실현 매물로 출렁일 수 있어요.',
+                moneyBadge: '-15만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '호재 발표 직후에는 기존 보유자의 차익실현 매물이 출회되며 단기 조정이 나타나는 경우도 흔합니다.'
+              },
+              {
+                text: '③ 회사가 적자를 크게 냈지만 신제품 이름만 발표한 경우를 뜻한다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '용어 뜻을 다시 확인해 봐요!',
+                gradeSub: '실적 서프라이즈는 예상치를 뛰어넘는 재무 성적표를 말해요.',
+                moneyBadge: '-15만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '실적 서프라이즈는 매출·영업이익 등 실제 재무 수치가 컨센서스(시장 전망치)를 상회할 때 쓰는 표현입니다.'
+              }
+            ]
+          },
+          {
+            stepLabel: 'Q2 실전',
+            question: 'AI 반도체 실적 서프라이즈 뉴스가 뜬 직후 주가가 하루 만에 11% 급등했습니다. 가장 현명한 대응은?',
+            subcontext: '커뮤니티마다 "지금 안 사면 바보"라는 글이 쏟아지고 있으며, 500만 원의 투자 여유자금이 있습니다.',
+            options: [
+              {
+                text: '① 급등 당일 추격 매수를 참았다가, 며칠 뒤 차익 매물로 주가가 숨 고르기 할 때 3번에 나눠 산다',
+                isBest: true,
+                scoreDelta: 30,
+                gradeTitle: '최고의 선택!',
+                gradeSub: 'FOMO(소외 공포)를 이겨낸 프로 투자자의 판단이에요.',
+                moneyBadge: '+45만 원 고점 추격 방어!',
+                rankText: '경제 감각 상위 8% 🛡️',
+                explanation: '호재 뉴스가 뜬 당일은 단기 차익을 노리는 매물이 쏟아져 주가가 출렁이기 쉽습니다. 며칠 숨 고르기를 기다려 분할 매수하면 훨씬 유리한 평균 단가를 잡을 수 있어요.'
+              },
+              {
+                text: '② 더 오르기 전에 지금 당장 500만 원 전액을 시장가로 한 번에 매수한다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '지갑 위기 경보!',
+                gradeSub: '뉴스를 보고 가장 비싼 꼭대기에서 샀을 확률이 높아요.',
+                moneyBadge: '-38만 원 단기 고점 물림',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: '뉴스가 헤드라인에 크게 나올 때는 이미 주가에 기대감이 상당 부분 반영된 경우가 많습니다. 한 번에 전액 매수하면 작은 조정에도 멘탈이 흔들려 손절하기 쉽습니다.'
+              },
+              {
+                text: '③ 주식은 무조건 위험하니까 아예 쳐다보지 않고 입출금 통장에만 둔다',
+                isBest: false,
+                scoreDelta: 15,
+                gradeTitle: '아쉽지만 선방!',
+                gradeSub: '원금은 지켰지만 인플레이션 방어 기회를 놓쳤어요.',
+                moneyBadge: '0원 (물가 상승분만큼 가치 하락)',
+                rankText: '경제 감각 상위 45% 👍',
+                explanation: '무조건 피하는 것도 안전하지만, 산업의 구조적 성장이 실적으로 확인될 때는 감당 가능한 소액으로 지수 ETF 등을 통해 참여하는 습관이 장기 자산 형성에 도움이 됩니다.'
+              }
+            ]
+          },
+          {
+            stepLabel: 'Q3 방어',
+            question: '사회초년생이 성장 산업에 투자할 때, 개별 종목 몰빵보다 지수·섹터 ETF 적립식이 유리한 이유는?',
+            subcontext: '본업에 집중하면서 리스크를 분산하는 기본 투자 원칙입니다.',
+            options: [
+              {
+                text: '① 여러 우량 기업에 자동 분산되어 특정 한 기업의 악재 위험을 줄일 수 있기 때문이다',
+                isBest: true,
+                scoreDelta: 25,
+                gradeTitle: '분산 투자의 핵심!',
+                gradeSub: '계란을 한 바구니에 담지 않는 원칙을 잘 이해했어요.',
+                moneyBadge: '+25만 원 리스크 분산 효과',
+                rankText: '경제 감각 상위 9% 🛡️',
+                explanation: 'ETF는 여러 대표 기업을 한 바구니에 담아 투자하므로 개별 기업 리스크를 줄이고 산업 전체의 성장 흐름에 안정적으로 참여할 수 있습니다.'
+              },
+              {
+                text: '② ETF는 원금이 100% 보장되어 절대 가격이 내려가지 않기 때문이다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '원금 보장 상품이 아니에요!',
+                gradeSub: 'ETF도 시장 가격에 따라 원금 손실이 발생할 수 있어요.',
+                moneyBadge: '-20만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: 'ETF는 분산 투자 효과가 있지만 예금자보호 대상이 아니므로 기초지수 하락 시 손실이 발생할 수 있습니다.'
+              },
+              {
+                text: '③ 신용대출을 최대로 끌어다 써야만 매수할 수 있는 상품이기 때문이다',
+                isBest: false,
+                scoreDelta: 5,
+                gradeTitle: '소액으로도 가능해요!',
+                gradeSub: 'ETF는 1주 단위 소액 여유자금으로 적립식 투자가 가능해요.',
+                moneyBadge: '-20만 원 오해 시뮬레이션',
+                rankText: '경제 감각 워밍업 단계 🌱',
+                explanation: 'ETF는 커피 몇 잔 값 수준의 소액으로도 시작할 수 있어 사회초년생의 여유자금 적립식 학습에 적합합니다.'
+              }
+            ]
+          }
+        ]
       }
     ];
 
-    function App() {
-      const [selectedNewsId, setSelectedNewsId] = useState(NEWS_DATA[0].id);
-      const [personaId, setPersonaId] = useState('newbie');
-      const [activeTerm, setActiveTerm] = useState(null);
-      const [selectedOptionId, setSelectedOptionId] = useState(null);
-      const [copied, setCopied] = useState(false);
+    // ==========================================
+    // 2. PERSISTENT STATE & HELPERS
+    // ==========================================
+    const STORAGE_KEY = 'moneysense_user_state_v2';
+    let ACTIVE_NEWS_LIST = [...SAMPLE_NEWS];
+    let deferredInstallPrompt = null;
+    let activeDrawerTab = 'vocab';
+    let flashcardBlindMode = false;
+    let revealedFlashcards = {};
 
-      const currentNews = useMemo(() => {
-        return NEWS_DATA.find((item) => item.id === selectedNewsId) || NEWS_DATA[0];
-      }, [selectedNewsId]);
-
-      const currentImpact = currentNews.walletImpact[personaId] || currentNews.walletImpact.newbie;
-      const currentPersona = PERSONAS.find((p) => p.id === personaId) || PERSONAS[0];
-      const selectedOption = currentNews.quiz.options.find((opt) => opt.id === selectedOptionId) || null;
-
-      const handleSelectNews = (id) => {
-        setSelectedNewsId(id);
-        setActiveTerm(null);
-        setSelectedOptionId(null);
-        setCopied(false);
-      };
-
-      const handleSelectPersona = (id) => {
-        setPersonaId(id);
-        setCopied(false);
-      };
-
-      const handleCopyResult = async () => {
-        if (!selectedOption) return;
-        const summaryText = [
-          '[머니센스(MoneySense) 경제 시나리오 결과]',
-          `뉴스: ${currentNews.headline}`,
-          `페르소나: ${currentPersona.label}`,
-          `선택: ${selectedOption.id}번 (${selectedOption.correct ? '정답·방어 성공' : '복습 필요'})`,
-          `시뮬레이션: ${selectedOption.delta} | 경제 감각 위치: ${selectedOption.percentile}`,
-          '※ 본 결과는 교육 및 시뮬레이션 목적이며 투자 권유가 아닙니다.'
-        ].join('\n');
-
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(summaryText);
-          } else {
-            const textarea = document.createElement('textarea');
-            textarea.value = summaryText;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-          }
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2500);
-        } catch (err) {
-          setCopied(false);
-        }
-      };
-
-      return (
-        <div className="min-h-screen flex flex-col">
-          {/* 상단 헤더 */}
-          <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
-            <div className="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-lg shadow-sm">
-                  M
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-lg font-extrabold tracking-tight text-slate-900">머니센스 (MoneySense)</h1>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
-                      지갑 번역 × 시나리오 퀴즈
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">어려운 경제 뉴스를 내 지갑 언어로 풀고, 10초 의사결정으로 감각을 키우세요</p>
-                </div>
-              </div>
-
-              {/* 페르소나 선택 */}
-              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-                {PERSONAS.map((persona) => {
-                  const active = persona.id === personaId;
-                  return (
-                    <button
-                      key={persona.id}
-                      type="button"
-                      onClick={() => handleSelectPersona(persona.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                        active
-                          ? 'bg-white text-blue-600 shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {persona.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </header>
-
-          {/* 메인 콘텐츠 */}
-          <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
-            {/* 1. 오늘의 뉴스 3선 선택 영역 */}
-            <section aria-labelledby="news-3-heading">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h2 id="news-3-heading" className="text-base font-extrabold text-slate-900">
-                    오늘의 경제 뉴스 3선
-                  </h2>
-                  <p className="text-xs text-slate-500">카드를 클릭하면 아래 지갑 번역과 10초 시나리오 퀴즈가 해당 뉴스로 전환됩니다.</p>
-                </div>
-                <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
-                  총 3개 이슈
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                {NEWS_DATA.map((news, index) => {
-                  const isSelected = news.id === currentNews.id;
-                  return (
-                    <button
-                      key={news.id}
-                      type="button"
-                      onClick={() => handleSelectNews(news.id)}
-                      className={`text-left p-4 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${
-                        isSelected
-                          ? 'bg-white border-blue-600 ring-2 ring-blue-100 shadow-md'
-                          : 'bg-white border-slate-200 hover:border-blue-300 hover:shadow-sm'
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${news.badgeColor}`}>
-                            뉴스 {index + 1} · {news.tag}
-                          </span>
-                          {isSelected && (
-                            <span className="text-[11px] font-extrabold text-blue-600">
-                              선택됨
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-sm font-bold text-slate-900 leading-snug">
-                          {news.headline}
-                        </h3>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                        <span>{news.sourceLabel}</span>
-                        <span className="font-semibold text-blue-600">
-                          {isSelected ? '보는 중 →' : '번역·퀴즈 보기 →'}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 2. 내 지갑 번역 카드 */}
-            <section className="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
-                <div>
-                  <span className={`inline-block text-xs font-bold px-2.5 py-1 rounded-full border mb-2 ${currentNews.badgeColor}`}>
-                    {currentNews.tag}
-                  </span>
-                  <h2 className="text-lg md:text-xl font-extrabold text-slate-900 leading-snug">
-                    {currentNews.headline}
-                  </h2>
-                </div>
-                <span className="text-xs text-slate-400">{currentNews.sourceLabel}</span>
-              </div>
-
-              {/* 1줄 일상 비유 요약 */}
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/80">
-                <div className="text-xs font-bold text-blue-600 mb-1">1줄 지갑 번역</div>
-                <p className="text-sm md:text-[15px] text-slate-800 leading-relaxed font-medium">
-                  {currentNews.oneLineSummary}
-                </p>
-              </div>
-
-              {/* 클릭형 경제 용어 비유 사전 */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-700">핵심 용어 15초 비유 (단어를 눌러보세요)</span>
-                  {activeTerm && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTerm(null)}
-                      className="text-xs text-slate-400 hover:text-slate-600"
-                    >
-                      닫기 ✕
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {currentNews.terms.map((item) => {
-                    const isOpen = activeTerm && activeTerm.term === item.term;
-                    return (
-                      <button
-                        key={item.term}
-                        type="button"
-                        onClick={() => setActiveTerm(isOpen ? null : item)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-                          isOpen
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-blue-50/70 text-blue-700 border-blue-200 hover:bg-blue-100'
-                        }`}
-                      >
-                        # {item.term}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeTerm && (
-                  <div className="mt-3 p-4 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1.5">
-                    <div className="text-xs font-extrabold text-blue-800">
-                      {activeTerm.term} — {activeTerm.analogy}
-                    </div>
-                    <p className="text-xs md:text-sm text-slate-700 leading-relaxed">
-                      {activeTerm.detail}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* 선택된 페르소나별 내 지갑 영향 & 액션 팁 */}
-              <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-blue-200">
-                    {currentPersona.label} ({currentPersona.badge}) 맞춤 분석
-                  </span>
-                  <span className="text-[11px] text-slate-300">상단 페르소나 탭으로 전환 가능</span>
-                </div>
-                <h3 className="text-base font-bold text-white">{currentImpact.title}</h3>
-                <p className="text-sm text-slate-200 leading-relaxed">{currentImpact.impact}</p>
-                <div className="pt-2 border-t border-white/10 text-xs text-emerald-300 font-semibold">
-                  지금 해볼 액션: {currentImpact.action}
-                </div>
-              </div>
-            </section>
-
-            {/* 3. 10초 시나리오 퀴즈 & 결과 피드백 */}
-            <section className="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-xs font-bold text-emerald-600">STEP 2 · 10초 의사결정 시뮬레이션</span>
-                  <h2 className="text-base md:text-lg font-extrabold text-slate-900 mt-0.5">
-                    {currentNews.quiz.question}
-                  </h2>
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                {currentNews.quiz.options.map((option) => {
-                  const isChosen = option.id === selectedOptionId;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedOptionId(option.id);
-                        setCopied(false);
-                      }}
-                      className={`w-full text-left p-4 rounded-xl border-2 transition flex items-start gap-3 ${
-                        isChosen
-                          ? option.correct
-                            ? 'border-emerald-600 bg-emerald-50/60'
-                            : 'border-amber-500 bg-amber-50/60'
-                          : 'border-slate-200 hover:border-blue-300 bg-white'
-                      }`}
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${
-                          isChosen
-                            ? option.correct
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-amber-500 text-white'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {option.id}
-                      </span>
-                      <span className="text-sm font-semibold text-slate-800 leading-snug">
-                        {option.text}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 결과 피드백 카드 */}
-              {selectedOption && (
-                <div
-                  className={`mt-4 p-5 rounded-2xl border space-y-3 ${
-                    selectedOption.correct
-                      ? 'bg-emerald-50/70 border-emerald-200'
-                      : 'bg-amber-50/70 border-amber-200'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${
-                          selectedOption.correct
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-amber-500 text-white'
-                        }`}
-                      >
-                        {selectedOption.correct ? '균형 잡힌 선택이에요!' : '다시 점검해 볼 선택이에요'}
-                      </span>
-                      <span className="text-xs font-bold text-slate-700">
-                        예상 위치: {selectedOption.percentile}
-                      </span>
-                    </div>
-                    <span className="text-xs font-extrabold text-slate-900 bg-white px-3 py-1 rounded-lg border border-slate-200">
-                      {selectedOption.delta}
-                    </span>
-                  </div>
-
-                  <p className="text-sm text-slate-800 leading-relaxed">
-                    {selectedOption.feedback}
-                  </p>
-
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70">
-                    <span className="text-[11px] text-slate-500">
-                      ※ 교육·시뮬레이션 목적의 예시 수치이며 실제 수익이나 손실을 보장하지 않습니다.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyResult}
-                      className="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition"
-                    >
-                      {copied ? '결과 요약 복사됨 ✓' : '결과 요약 복사하기'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-          </main>
-
-          {/* 하단 면책 고지 */}
-          <footer className="bg-white border-t border-slate-200 py-5 px-4">
-            <div className="max-w-5xl mx-auto text-xs text-slate-500 space-y-1 leading-relaxed">
-              <p className="font-bold text-slate-700">머니센스 (MoneySense) 안내</p>
-              <p>
-                본 프로토타입의 번역, 비유 설명, 시나리오 퀴즈 및 시뮬레이션 수치는 경제 개념 이해를 돕기 위한 교육·시뮬레이션 자료이며, 특정 금융투자상품의 매수·매도 권유나 투자 자문이 아닙니다. 실제 금융 거래 및 투자의 최종 판단과 책임은 이용자 본인에게 있습니다.
-              </p>
-            </div>
-          </footer>
-        </div>
-      );
+    function getQuizListForNews(news) {
+      if (!news) return [];
+      if (Array.isArray(news.quizzes) && news.quizzes.length > 0) {
+        return news.quizzes;
+      }
+      if (news.quiz && Array.isArray(news.quiz.options)) {
+        return [news.quiz];
+      }
+      return [];
     }
 
-    const rootElement = document.getElementById('root');
-    ReactDOM.createRoot(rootElement).render(<App />);
+    function getUserLevelInfo(score) {
+      if (score >= 450) return { level: 'Lv.4 여의도 애널리스트', nextText: '최고 등급 달성!' };
+      if (score >= 300) return { level: 'Lv.3 금융 전략가', nextText: `다음 등급까지 ${450 - score}점` };
+      if (score >= 180) return { level: 'Lv.2 지갑 수호자', nextText: `다음 등급까지 ${300 - score}점` };
+      return { level: 'Lv.1 경제 새싹', nextText: `다음 등급까지 ${180 - score}점` };
+    }
+
+    function getTodayKstDateString() {
+      const now = new Date();
+      const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+      return kst.toISOString().slice(0, 10);
+    }
+
+    function loadSavedState() {
+      const today = getTodayKstDateString();
+      const defaults = {
+        persona: 'newbie',
+        newsIndex: 0,
+        quizIndex: 0,
+        score: 120,
+        streak: 1,
+        lastActiveDate: today,
+        allClearRewardDate: '',
+        solvedQuizKeys: [],
+        savedVocab: {},
+        wrongNotes: []
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaults, ...parsed };
+
+        if (merged.lastActiveDate && merged.lastActiveDate !== today) {
+          const prevDate = new Date(merged.lastActiveDate + 'T00:00:00Z');
+          const currDate = new Date(today + 'T00:00:00Z');
+          const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
+          if (diffDays === 1) {
+            merged.streak = (merged.streak || 1) + 1;
+          } else if (diffDays > 1) {
+            merged.streak = 1;
+          }
+          merged.lastActiveDate = today;
+        }
+        return merged;
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    const saved = loadSavedState();
+    const appState = {
+      persona: saved.persona,
+      newsIndex: saved.newsIndex,
+      quizIndex: 0,
+      selectedOptionIdx: null,
+      score: saved.score,
+      streak: saved.streak,
+      lastActiveDate: saved.lastActiveDate,
+      allClearRewardDate: saved.allClearRewardDate || '',
+      solvedQuizKeys: Array.isArray(saved.solvedQuizKeys) ? saved.solvedQuizKeys : [],
+      savedVocab: saved.savedVocab || {},
+      wrongNotes: Array.isArray(saved.wrongNotes) ? saved.wrongNotes : []
+    };
+
+    function persistAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          persona: appState.persona,
+          newsIndex: appState.newsIndex,
+          score: appState.score,
+          streak: appState.streak,
+          lastActiveDate: getTodayKstDateString(),
+          allClearRewardDate: appState.allClearRewardDate,
+          solvedQuizKeys: appState.solvedQuizKeys,
+          savedVocab: appState.savedVocab,
+          wrongNotes: appState.wrongNotes
+        }));
+      } catch (e) {
+        // Ignore storage errors
+      }
+      updateHeaderStats();
+    }
+
+    function updateHeaderStats() {
+      const scoreEl = document.getElementById('header-score');
+      const streakEl = document.getElementById('header-streak');
+      const vocabCountEl = document.getElementById('header-vocab-count');
+      const levelBadgeEl = document.getElementById('header-level-badge');
+      if (scoreEl) scoreEl.textContent = appState.score;
+      if (streakEl) streakEl.textContent = `${appState.streak}일 연속`;
+      if (vocabCountEl) vocabCountEl.textContent = Object.keys(appState.savedVocab).length;
+      if (levelBadgeEl) {
+        const info = getUserLevelInfo(appState.score);
+        levelBadgeEl.textContent = info.level;
+        levelBadgeEl.title = info.nextText;
+      }
+      checkAllClearStatus();
+    }
+
+    function checkAllClearStatus() {
+      let totalQuizzes = 0;
+      let solvedTotal = 0;
+      ACTIVE_NEWS_LIST.forEach(news => {
+        const qList = getQuizListForNews(news);
+        totalQuizzes += qList.length;
+        qList.forEach((_, qIdx) => {
+          if (appState.solvedQuizKeys.includes(`${news.id}:${qIdx}`)) {
+            solvedTotal += 1;
+          }
+        });
+      });
+
+      const bannerEl = document.getElementById('all-clear-banner');
+      if (!bannerEl) return;
+
+      if (totalQuizzes > 0 && solvedTotal >= totalQuizzes) {
+        bannerEl.classList.remove('hidden');
+        const today = getTodayKstDateString();
+        if (appState.allClearRewardDate !== today) {
+          appState.allClearRewardDate = today;
+          appState.score += 50;
+          persistAppState();
+          showToast('👑 오늘의 퀴즈 올클리어! 완주 보너스 +50점이 지급되었어요!');
+        }
+      } else {
+        bannerEl.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 3. RENDER FUNCTIONS
+    // ==========================================
+    function renderPersonaTabs() {
+      const container = document.getElementById('persona-tabs');
+      if (!container) return;
+      container.innerHTML = PERSONAS.map(p => {
+        const active = appState.persona === p.id;
+        return `
+          <button onclick="changePersona('${p.id}')"
+            class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-extrabold transition-all border ${
+              active
+                ? 'bg-brand-navy text-white border-brand-navy shadow-sm'
+                : 'bg-white text-brand-subtext border-slate-200 hover:border-slate-300'
+            }">
+            <span>${p.icon}</span>
+            <span>${p.label}</span>
+            <span class="text-[11px] font-medium ${active ? 'text-slate-300' : 'text-brand-muted'}">(${p.tag})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function changePersona(personaId) {
+      appState.persona = personaId;
+      persistAppState();
+      renderPersonaTabs();
+      renderWalletImpact();
+
+      const pObj = PERSONAS.find(p => p.id === personaId);
+      const tagEl = document.getElementById('report-persona-tag');
+      if (tagEl && pObj) tagEl.textContent = `${pObj.label} 모드`;
+      if (pObj) showToast(`'${pObj.label} (${pObj.tag})' 기준으로 지갑 번역을 업데이트했어요!`);
+    }
+
+    function renderNewsTabs() {
+      const container = document.getElementById('news-selector-grid');
+      if (!container) return;
+      container.innerHTML = ACTIVE_NEWS_LIST.map((news, idx) => {
+        const active = appState.newsIndex === idx;
+        const quizList = getQuizListForNews(news);
+        const solvedCount = quizList.filter((_, qIdx) =>
+          appState.solvedQuizKeys.includes(`${news.id}:${qIdx}`)
+        ).length;
+        const allSolved = quizList.length > 0 && solvedCount === quizList.length;
+
+        return `
+          <button onclick="selectNews(${idx})"
+            class="text-left rounded-2xl p-4 transition-all border flex flex-col justify-between gap-2 ${
+              active
+                ? 'bg-brand-blueLight/70 border-brand-blue shadow-card-active'
+                : 'bg-white border-slate-200/80 hover:border-brand-blue/40 shadow-card'
+            }">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-md ${
+                active ? 'bg-brand-blue text-white' : 'bg-slate-100 text-brand-subtext'
+              }">뉴스 ${idx + 1} · ${news.category}</span>
+              <span class="text-[11px] font-extrabold ${allSolved ? 'text-brand-emerald' : 'text-brand-muted'}">
+                ${allSolved ? `✓ ${quizList.length}/${quizList.length} 완료` : `${solvedCount}/${quizList.length} 퀴즈`}
+              </span>
+            </div>
+            <p class="text-xs sm:text-[13px] font-bold text-brand-navy leading-snug line-clamp-2">
+              ${news.shortTitle}
+            </p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectNews(idx) {
+      if (idx < 0 || idx >= ACTIVE_NEWS_LIST.length) idx = 0;
+      appState.newsIndex = idx;
+      appState.quizIndex = 0;
+      appState.selectedOptionIdx = null;
+      persistAppState();
+      renderNewsTabs();
+      renderCurrentNews();
+    }
+
+    function selectQuizQuestion(qIdx) {
+      appState.quizIndex = qIdx;
+      appState.selectedOptionIdx = null;
+      renderCurrentQuiz();
+    }
+
+    function renderCurrentNews() {
+      if (appState.newsIndex >= ACTIVE_NEWS_LIST.length) {
+        appState.newsIndex = 0;
+      }
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      if (!news) return;
+      closeTermCard();
+
+      document.getElementById('news-tag-badge').textContent = news.category;
+      document.getElementById('news-headline').textContent = news.headline;
+
+      const sourceLinkEl = document.getElementById('news-source-link');
+      const sourceNameEl = document.getElementById('news-source-name');
+      if (news.sourceUrl) {
+        sourceLinkEl.href = news.sourceUrl;
+        sourceNameEl.textContent = news.sourceName ? `${news.sourceName} 원문` : '원문 보기';
+        sourceLinkEl.classList.remove('hidden');
+        sourceLinkEl.classList.add('inline-flex');
+      } else {
+        sourceLinkEl.classList.add('hidden');
+        sourceLinkEl.classList.remove('inline-flex');
+      }
+
+      let summaryHtml = news.analogySummary || '';
+      const termsObj = news.terms || {};
+      Object.keys(termsObj).forEach(term => {
+        const regex = new RegExp(`\\{\\{${escapeRegExp(term)}\\}\\}`, 'g');
+        summaryHtml = summaryHtml.replace(
+          regex,
+          `<span class="term-chip" data-term="${escapeAttr(term)}" onclick="openTermCard(this, '${escapeAttr(term)}')">${term}</span>`
+        );
+      });
+      document.getElementById('news-analogy-summary').innerHTML = summaryHtml;
+
+      renderWalletImpact();
+      renderCurrentQuiz();
+    }
+
+    function renderCurrentQuiz() {
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const quizList = getQuizListForNews(news);
+      if (quizList.length === 0) return;
+      if (appState.quizIndex >= quizList.length) {
+        appState.quizIndex = 0;
+      }
+      const currentQuiz = quizList[appState.quizIndex];
+
+      document.getElementById('quiz-progress-badge').textContent =
+        `${appState.quizIndex + 1} / ${quizList.length} 문제`;
+
+      const tabsEl = document.getElementById('quiz-step-tabs');
+      tabsEl.innerHTML = quizList.map((qItem, idx) => {
+        const isCurrent = appState.quizIndex === idx;
+        const isSolved = appState.solvedQuizKeys.includes(`${news.id}:${idx}`);
+        const label = qItem.stepLabel || `Q${idx + 1}`;
+        return `
+          <button onclick="selectQuizQuestion(${idx})"
+            class="py-2 px-2.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1 ${
+              isCurrent
+                ? 'bg-brand-navy text-white border-brand-navy shadow-xs'
+                : isSolved
+                ? 'bg-emerald-50 text-brand-emerald border-emerald-200'
+                : 'bg-slate-50 text-brand-subtext border-slate-200 hover:border-slate-300'
+            }">
+            <span>${isSolved ? '✓' : ''} ${label}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('quiz-question').textContent = currentQuiz.question;
+      document.getElementById('quiz-subcontext').textContent = currentQuiz.subcontext || '';
+
+      const optionsBox = document.getElementById('quiz-options-list');
+      optionsBox.innerHTML = currentQuiz.options.map((opt, idx) => `
+        <button onclick="handleQuizChoice(${idx})" id="quiz-btn-${idx}"
+          class="w-full text-left p-4 rounded-2xl border-2 border-slate-200/80 hover:border-brand-blue hover:bg-brand-blueLight/25 transition-all font-bold text-xs sm:text-sm text-brand-navy flex items-center justify-between gap-3">
+          <span>${opt.text}</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-brand-muted shrink-0"></i>
+        </button>
+      `).join('');
+
+      document.getElementById('step3-section').classList.add('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderWalletImpact() {
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const pObj = PERSONAS.find(p => p.id === appState.persona) || PERSONAS[0];
+      const impact = (news.impacts && news.impacts[appState.persona]) || (news.impacts && news.impacts.newbie);
+      if (!impact) return;
+
+      document.getElementById('impact-icon').textContent = pObj.icon;
+      document.getElementById('impact-persona-title').textContent = pObj.label;
+      document.getElementById('impact-detail-text').textContent = impact.detail;
+      document.getElementById('impact-action-text').textContent = impact.action;
+
+      const box = document.getElementById('wallet-impact-box');
+      const badge = document.getElementById('impact-badge');
+      badge.textContent = impact.badge;
+
+      if (impact.badgeType === 'positive') {
+        box.className = 'rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 space-y-3.5 transition-all';
+        badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-emerald text-white';
+      } else if (impact.badgeType === 'warning') {
+        box.className = 'rounded-2xl border-2 border-rose-200 bg-rose-50/50 p-4 sm:p-5 space-y-3.5 transition-all';
+        badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-red text-white';
+      } else {
+        box.className = 'rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-4 sm:p-5 space-y-3.5 transition-all';
+        badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-blue text-white';
+      }
+
+      const metricsContainer = document.getElementById('impact-metrics');
+      metricsContainer.innerHTML = (impact.metrics || []).map(m => {
+        const valColor = m.tone === 'good'
+          ? 'text-brand-emerald'
+          : m.tone === 'bad'
+          ? 'text-brand-red'
+          : 'text-brand-navy';
+        return `
+          <div class="rounded-xl bg-white/90 border border-slate-200/70 p-2.5">
+            <div class="text-[11px] font-semibold text-brand-muted">${m.label}</div>
+            <div class="text-xs font-extrabold ${valColor} mt-0.5">${m.value}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 4. TERM TOOLTIP & AUTO VOCABULARY SAVE
+    // ==========================================
+    function openTermCard(el, termName) {
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const explanation = news.terms && news.terms[termName];
+      if (!explanation) return;
+
+      document.querySelectorAll('.term-chip').forEach(chip => chip.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      document.getElementById('tooltip-term-name').textContent = termName;
+      document.getElementById('tooltip-term-body').textContent = explanation;
+
+      const card = document.getElementById('term-tooltip-card');
+      card.classList.remove('hidden');
+      card.classList.add('animate-fade-up');
+
+      const isNewTerm = !appState.savedVocab[termName];
+      appState.savedVocab[termName] = {
+        term: termName,
+        definition: explanation,
+        category: news.category,
+        savedAt: getTodayKstDateString()
+      };
+      persistAppState();
+      if (isNewTerm) {
+        showToast(`📚 '${termName}' 용어가 내 금융 단어장에 자동 저장되었어요!`);
+      }
+    }
+
+    function closeTermCard() {
+      document.querySelectorAll('.term-chip').forEach(chip => chip.classList.remove('active'));
+      const card = document.getElementById('term-tooltip-card');
+      if (card) card.classList.add('hidden');
+    }
+
+    // ==========================================
+    // 5. QUIZ GRADING, WRONG NOTES & REPORT CARD
+    // ==========================================
+    function handleQuizChoice(optionIdx) {
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const quizList = getQuizListForNews(news);
+      const currentQuiz = quizList[appState.quizIndex];
+      if (!currentQuiz) return;
+
+      const chosen = currentQuiz.options[optionIdx];
+      const quizKey = `${news.id}:${appState.quizIndex}`;
+      const isFirstAttempt = !appState.solvedQuizKeys.includes(quizKey);
+      appState.selectedOptionIdx = optionIdx;
+
+      currentQuiz.options.forEach((opt, idx) => {
+        const btn = document.getElementById(`quiz-btn-${idx}`);
+        if (!btn) return;
+        if (idx === optionIdx) {
+          if (opt.isBest) {
+            btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-brand-emerald bg-emerald-50 transition-all font-extrabold text-xs sm:text-sm text-emerald-950 flex items-center justify-between gap-3';
+          } else {
+            btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-brand-amber bg-amber-50 transition-all font-extrabold text-xs sm:text-sm text-amber-950 flex items-center justify-between gap-3';
+          }
+        } else {
+          btn.className = 'w-full text-left p-4 rounded-2xl border border-slate-200 bg-slate-50 opacity-55 transition-all font-medium text-xs sm:text-sm text-brand-subtext flex items-center justify-between gap-3';
+        }
+      });
+
+      if (isFirstAttempt) {
+        appState.solvedQuizKeys.push(quizKey);
+        appState.score += (chosen.scoreDelta || 0);
+      }
+
+      if (!chosen.isBest) {
+        const bestOption = currentQuiz.options.find(o => o.isBest);
+        const existingIdx = appState.wrongNotes.findIndex(item => item.key === quizKey);
+        const noteEntry = {
+          key: quizKey,
+          newsTitle: news.shortTitle,
+          question: currentQuiz.question,
+          chosenText: chosen.text,
+          bestText: bestOption ? bestOption.text : '',
+          explanation: chosen.explanation,
+          savedAt: getTodayKstDateString()
+        };
+        if (existingIdx >= 0) {
+          appState.wrongNotes[existingIdx] = noteEntry;
+        } else {
+          appState.wrongNotes.unshift(noteEntry);
+        }
+      }
+
+      persistAppState();
+      renderNewsTabs();
+
+      const tabsEl = document.getElementById('quiz-step-tabs');
+      if (tabsEl) {
+        tabsEl.innerHTML = quizList.map((qItem, idx) => {
+          const isCurrent = appState.quizIndex === idx;
+          const isSolved = appState.solvedQuizKeys.includes(`${news.id}:${idx}`);
+          const label = qItem.stepLabel || `Q${idx + 1}`;
+          return `
+            <button onclick="selectQuizQuestion(${idx})"
+              class="py-2 px-2.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1 ${
+                isCurrent
+                  ? 'bg-brand-navy text-white border-brand-navy shadow-xs'
+                  : isSolved
+                  ? 'bg-emerald-50 text-brand-emerald border-emerald-200'
+                  : 'bg-slate-50 text-brand-subtext border-slate-200 hover:border-slate-300'
+              }">
+              <span>${isSolved ? '✓' : ''} ${label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const expCard = document.getElementById('result-explanation-card');
+      const moneyPill = document.getElementById('result-money-pill');
+
+      document.getElementById('result-headline').textContent = chosen.gradeTitle;
+      document.getElementById('result-subline').textContent = chosen.gradeSub;
+      document.getElementById('result-reason-text').textContent = chosen.explanation;
+      moneyPill.textContent = chosen.moneyBadge;
+
+      if (chosen.isBest) {
+        document.getElementById('result-emoji').textContent = '🏆';
+        expCard.className = 'rounded-3xl p-5 sm:p-7 border-2 border-emerald-200 bg-white shadow-card space-y-4';
+        moneyPill.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-emerald text-white shadow-xs';
+      } else if (chosen.scoreDelta >= 15) {
+        document.getElementById('result-emoji').textContent = '🤔';
+        expCard.className = 'rounded-3xl p-5 sm:p-7 border-2 border-amber-200 bg-white shadow-card space-y-4';
+        moneyPill.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-amber text-white shadow-xs';
+      } else {
+        document.getElementById('result-emoji').textContent = '🚨';
+        expCard.className = 'rounded-3xl p-5 sm:p-7 border-2 border-rose-200 bg-white shadow-card space-y-4';
+        moneyPill.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-red text-white shadow-xs';
+      }
+
+      const nextBtnLabel = document.getElementById('next-quiz-btn-label');
+      if (appState.quizIndex < quizList.length - 1) {
+        nextBtnLabel.textContent = `다음 문제 풀기 (${appState.quizIndex + 2}/${quizList.length})`;
+      } else {
+        nextBtnLabel.textContent = '다음 경제 뉴스 보러가기';
+      }
+
+      const pObj = PERSONAS.find(p => p.id === appState.persona) || PERSONAS[0];
+      document.getElementById('report-persona-tag').textContent = `${pObj.label} 모드`;
+      document.getElementById('report-rank-headline').textContent = chosen.rankText;
+      document.getElementById('report-money-stat').textContent = chosen.moneyBadge.replace(' 성공!', '').replace(' 발생', '');
+      document.getElementById('report-score-stat').textContent = `+${chosen.scoreDelta}점`;
+      document.getElementById('report-streak-stat').textContent = `${appState.streak}일째 🔥`;
+
+      const step3 = document.getElementById('step3-section');
+      step3.classList.remove('hidden');
+
+      setTimeout(() => {
+        step3.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 120);
+    }
+
+    function goToNextQuizQuestion() {
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const quizList = getQuizListForNews(news);
+      if (appState.quizIndex < quizList.length - 1) {
+        selectQuizQuestion(appState.quizIndex + 1);
+        document.getElementById('step2-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        goToNextNews();
+      }
+    }
+
+    // ==========================================
+    // 6. STUDY DRAWER, ABOUT MODAL & SHARE EXPORT
+    // ==========================================
+    function openStudyDrawer(tabName) {
+      activeDrawerTab = tabName || 'vocab';
+      document.getElementById('study-drawer-backdrop').classList.remove('hidden');
+      renderStudyDrawer();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeStudyDrawer() {
+      document.getElementById('study-drawer-backdrop').classList.add('hidden');
+    }
+
+    function openAboutModal() {
+      document.getElementById('about-modal-backdrop').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAboutModal() {
+      document.getElementById('about-modal-backdrop').classList.add('hidden');
+    }
+
+    function toggleFlashcardMode() {
+      flashcardBlindMode = !flashcardBlindMode;
+      revealedFlashcards = {};
+      const btn = document.getElementById('flashcard-toggle-btn');
+      if (btn) {
+        btn.textContent = flashcardBlindMode ? 'ON (암기중)' : 'OFF';
+        btn.className = flashcardBlindMode
+          ? 'px-3 py-1 rounded-xl text-xs font-extrabold bg-brand-blue text-white transition'
+          : 'px-3 py-1 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-brand-navy transition';
+      }
+      renderStudyDrawer();
+    }
+
+    function revealFlashcard(termKey) {
+      revealedFlashcards[termKey] = true;
+      renderStudyDrawer();
+    }
+
+    function switchDrawerTab(tabName) {
+      activeDrawerTab = tabName;
+      renderStudyDrawer();
+    }
+
+    function renderStudyDrawer() {
+      const vocabBtn = document.getElementById('tab-vocab-btn');
+      const wrongBtn = document.getElementById('tab-wrong-btn');
+      const toolbarEl = document.getElementById('vocab-quiz-toolbar');
+      const bodyEl = document.getElementById('study-drawer-body');
+
+      if (activeDrawerTab === 'vocab') {
+        vocabBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-navy text-white';
+        wrongBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-brand-subtext';
+        if (toolbarEl) toolbarEl.classList.remove('hidden');
+
+        const terms = Object.values(appState.savedVocab);
+        if (terms.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="text-center py-10 space-y-2 text-brand-muted">
+              <p class="text-2xl">📖</p>
+              <p class="text-sm font-bold text-brand-subtext">아직 저장된 경제 용어가 없어요</p>
+              <p class="text-xs">뉴스 요약의 <span class="text-brand-blue font-bold">파란 밑줄 용어</span>를 누르면 자동으로 단어장에 모입니다!</p>
+            </div>
+          `;
+          return;
+        }
+
+        bodyEl.innerHTML = terms.map(item => {
+          const isHidden = flashcardBlindMode && !revealedFlashcards[item.term];
+          return `
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-brand-blue">${item.term}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-brand-subtext">${item.category || '경제'}</span>
+              </div>
+              ${isHidden ? `
+                <button onclick="revealFlashcard('${escapeAttr(item.term)}')"
+                  class="w-full py-3 rounded-xl bg-brand-blueLight/80 hover:bg-brand-blueLight text-brand-blue font-extrabold text-xs transition">
+                  👀 머릿속으로 뜻을 떠올린 뒤 눌러서 정답 확인하기
+                </button>
+              ` : `
+                <p class="text-xs text-brand-navy leading-relaxed">${item.definition}</p>
+              `}
+            </div>
+          `;
+        }).join('');
+      } else {
+        wrongBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-navy text-white';
+        vocabBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-brand-subtext';
+        if (toolbarEl) toolbarEl.classList.add('hidden');
+
+        if (appState.wrongNotes.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="text-center py-10 space-y-2 text-brand-muted">
+              <p class="text-2xl">🏆</p>
+              <p class="text-sm font-bold text-brand-subtext">오답노트가 깨끗해요!</p>
+              <p class="text-xs">시나리오 퀴즈에서 아쉽게 놓친 문제가 생기면 이곳에 자동으로 정리됩니다.</p>
+            </div>
+          `;
+          return;
+        }
+
+        bodyEl.innerHTML = appState.wrongNotes.map(note => `
+          <div class="rounded-2xl bg-rose-50/50 border border-rose-200/80 p-4 space-y-2">
+            <div class="text-[11px] font-bold text-brand-muted">${note.newsTitle}</div>
+            <p class="text-xs sm:text-sm font-extrabold text-brand-navy">${note.question}</p>
+            <div class="text-xs text-brand-red font-semibold">• 내 선택: ${note.chosenText}</div>
+            <div class="text-xs text-brand-emerald font-extrabold">• 최적 선택: ${note.bestText}</div>
+            <p class="text-xs text-brand-subtext bg-white p-2.5 rounded-xl border border-slate-100 leading-relaxed">${note.explanation}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const chars = (text || '').split('');
+      let line = '';
+      let currY = y;
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, currY);
+          line = chars[i];
+          currY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, currY);
+      return currY;
+    }
+
+    function renderReportCardCanvas() {
+      const canvas = document.getElementById('share-card-canvas');
+      if (!canvas) return null;
+      const ctx = canvas.getContext('2d');
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const pObj = PERSONAS.find(p => p.id === appState.persona) || PERSONAS[0];
+      const levelInfo = getUserLevelInfo(appState.score);
+      const rankEl = document.getElementById('report-rank-headline');
+      const moneyEl = document.getElementById('report-money-stat');
+      const rank = rankEl ? rankEl.textContent : levelInfo.level;
+      const money = moneyEl ? moneyEl.textContent : '+30만 원 방어';
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+      grad.addColorStop(0, '#191F28');
+      grad.addColorStop(0.5, '#222B3A');
+      grad.addColorStop(1, '#1B64DA');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.beginPath();
+      ctx.roundRect(80, 140, 440, 68, 34);
+      ctx.fill();
+
+      ctx.fillStyle = '#BFDBFE';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('머니센스 MoneySense 리포트', 118, 184);
+
+      ctx.fillStyle = '#93C5FD';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(`${pObj.icon} ${pObj.label} (${pObj.tag}) · ${levelInfo.level}`, 80, 290);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 72px sans-serif';
+      ctx.fillText(rank, 80, 405);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.beginPath();
+      ctx.roundRect(80, 490, 920, 320, 40);
+      ctx.fill();
+
+      ctx.fillStyle = '#93C5FD';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(`오늘의 경제 이슈 · #${news.category}`, 130, 565);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 42px sans-serif';
+      wrapCanvasText(ctx, news.shortTitle, 130, 640, 820, 60);
+
+      const stats = [
+        { title: '시뮬레이션 효과', val: money, color: '#6EE7B7' },
+        { title: '누적 센스 점수', val: `${appState.score}점`, color: '#FFFFFF' },
+        { title: '연속 학습', val: `${appState.streak}일째 🔥`, color: '#FCD34D' }
+      ];
+      stats.forEach((st, idx) => {
+        const boxX = 80 + idx * 315;
+        ctx.fillStyle = 'rgba(255,255,255,0.13)';
+        ctx.beginPath();
+        ctx.roundRect(boxX, 880, 290, 230, 34);
+        ctx.fill();
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '600 28px sans-serif';
+        ctx.fillText(st.title, boxX + 28, 950);
+
+        ctx.fillStyle = st.color;
+        ctx.font = '800 36px sans-serif';
+        ctx.fillText(st.val, boxX + 28, 1035);
+      });
+
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.roundRect(80, 1210, 920, 220, 36);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText('어려운 경제 뉴스, 내 지갑 기준으로 1분 만에 번역하기', 125, 1295);
+
+      ctx.fillStyle = '#93C5FD';
+      ctx.font = '600 28px sans-serif';
+      ctx.fillText('매일 아침 8시 업데이트 · 10초 경제 시나리오 퀴즈', 125, 1365);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '500 24px sans-serif';
+      ctx.fillText('※ 교육 및 시뮬레이션 목적의 참고 결과입니다.', 80, 1740);
+
+      return canvas;
+    }
+
+    async function shareReportCardSmart() {
+      const canvas = renderReportCardCanvas();
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const levelInfo = getUserLevelInfo(appState.score);
+      const shareText = `[머니센스 MoneySense] ${levelInfo.level} 달성! 오늘의 경제 이슈 "${news.shortTitle}" 1분 지갑 번역 & 시나리오 퀴즈 도전해 보세요!`;
+
+      if (canvas && navigator.share && navigator.canShare) {
+        try {
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (blob) {
+            const file = new File([blob], `moneysense-${getTodayKstDateString()}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: '머니센스 (MoneySense) 경제 리포트',
+                text: shareText,
+                url: window.location.href,
+                files: [file]
+              });
+              showToast('공유가 완료되었어요! 🎉');
+              return;
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: '머니센스 (MoneySense)',
+            text: shareText,
+            url: window.location.href
+          });
+          showToast('공유가 완료되었어요! 🎉');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      downloadReportCardImage();
+      copyReportCardText();
+    }
+
+    function downloadReportCardImage() {
+      const canvas = renderReportCardCanvas();
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `moneysense-story-${getTodayKstDateString()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('인스타 스토리용 9:16 결과 카드(PNG)가 저장되었어요! 📸');
+    }
+
+    function copyReportCardText() {
+      const news = ACTIVE_NEWS_LIST[appState.newsIndex];
+      const pObj = PERSONAS.find(p => p.id === appState.persona) || PERSONAS[0];
+      const rankEl = document.getElementById('report-rank-headline');
+      const moneyEl = document.getElementById('result-money-pill');
+      const rank = rankEl ? rankEl.textContent : '경제 감각 학습 중';
+      const money = moneyEl ? moneyEl.textContent : '+30만 원 방어';
+
+      const copyText = [
+        `[머니센스 MoneySense 오늘의 지갑 방어 리포트]`,
+        `📰 뉴스: ${news.shortTitle}`,
+        `👤 내 상태: ${pObj.label} (${pObj.tag})`,
+        `🏆 결과: ${rank} (${money})`,
+        `🔥 누적 센스 ${appState.score}점 · ${appState.streak}일 연속 학습 중!`,
+        `👉 어려운 경제 뉴스, 내 지갑 기준으로 1분 만에 번역해 보세요!`
+      ].join('\n');
+
+      const buffer = document.getElementById('clipboard-buffer');
+      buffer.value = copyText;
+      buffer.select();
+      try {
+        document.execCommand('copy');
+        showToast('결과 카드 텍스트가 클립보드에 복사되었습니다! 📋');
+      } catch (err) {
+        showToast('결과 요약이 준비되었습니다!');
+      }
+    }
+
+    function goToNextNews() {
+      const nextIdx = (appState.newsIndex + 1) % ACTIVE_NEWS_LIST.length;
+      selectNews(nextIdx);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let toastTimeout = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // 7. PWA MANIFEST & DAILY NEWS DATA LOADER
+    // ==========================================
+    function setupDynamicPwaManifest() {
+      try {
+        const manifest = {
+          name: '머니센스 (MoneySense)',
+          short_name: '머니센스',
+          description: '어려운 경제 뉴스를 내 지갑 언어로 번역 & 10초 시나리오 퀴즈',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#F2F4F6',
+          theme_color: '#3182F6',
+          icons: [
+            {
+              src: 'data:image/svg+xml;utf8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#3182F6"/><text x="96" y="122" font-size="88" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="bold">₩</text></svg>'
+              ),
+              sizes: '192x192',
+              type: 'image/svg+xml'
+            }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        // Ignore manifest errors in sandboxed iframes
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.add('hidden');
+    }
+
+    async function loadDailyNewsData() {
+      try {
+        const response = await fetch(`./news-data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data && Array.isArray(data.articles) && data.articles.length > 0) {
+          ACTIVE_NEWS_LIST = data.articles;
+          const badgeEl = document.getElementById('news-updated-badge');
+          if (badgeEl && data.updatedAt) {
+            badgeEl.textContent = `${data.updatedAt} 업데이트`;
+          }
+        }
+      } catch (err) {
+        // Fallback to built-in SAMPLE_NEWS if news-data.json is unavailable
+      }
+    }
+
+    // ==========================================
+    // 8. BOOTSTRAP APPLICATION
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      setupDynamicPwaManifest();
+      updateHeaderStats();
+      renderPersonaTabs();
+      renderNewsTabs();
+      renderCurrentNews();
+      if (window.lucide) lucide.createIcons();
+
+      await loadDailyNewsData();
+      updateHeaderStats();
+      renderNewsTabs();
+      renderCurrentNews();
+    });
   </script>
 </body>
 </html>
