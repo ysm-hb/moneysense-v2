@@ -147,6 +147,13 @@ def call_gemini_with_fallback(api_key, prompt):
 
     raise last_error or RuntimeError("모든 Gemini 텍스트 모델 호출에 실패했습니다.")
 
+
+def generate_moneysense_json(headlines):
+    """수집된 헤드라인을 바탕으로 뉴스 3선과 각 뉴스당 3문제(총 9문제)가 담긴 JSON을 생성합니다."""
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        raise ValueError("환경변수 GEMINI_API_KEY가 설정되어 있지 않습니다.")
+
     today_str = datetime.now(KST).strftime("%Y.%m.%d")
 
     prompt = f"""
@@ -161,6 +168,7 @@ def call_gemini_with_fallback(api_key, prompt):
 2. 입력에 없는 구체적 통계 수치를 임의로 지어내지 마세요.
 3. 특정 주식 종목 매수/매도 추천(투자 자문)은 절대 금지하며, 교육용 재무 의사결정 시뮬레이션으로 작성하세요.
 4. analogySummary 안에는 반드시 terms 객체의 키(2개)를 {{{{용어}}}} 형태로 감싸서 포함하세요. (예: {{{{기준금리}}}})
+5. 각 뉴스(article)마다 반드시 퀴즈 3문제(Q1 개념, Q2 실전, Q3 방어)를 생성해 quizzes 배열에 담아주세요.
 
 반드시 아래 JSON 스키마와 100% 동일한 구조로만 응답하세요. 순수 JSON만 출력하세요.
 
@@ -348,6 +356,46 @@ def call_gemini_with_fallback(api_key, prompt):
 
     if "articles" not in parsed or len(parsed["articles"]) < 1:
         raise ValueError("생성된 JSON에 articles 배열이 비어 있습니다.")
+
+    # 각 뉴스에 quizzes 배열이 누락되거나 비어 있으면 기본 3문제를 채워 안정성을 높입니다.
+    for idx, art in enumerate(parsed["articles"]):
+        if not isinstance(art.get("quizzes"), list) or len(art["quizzes"]) == 0:
+            fallback_quiz = art.get("quiz")
+            if isinstance(fallback_quiz, dict) and fallback_quiz.get("options"):
+                art["quizzes"] = [fallback_quiz]
+            else:
+                art["quizzes"] = [
+                    {
+                        "stepLabel": f"Q{q_num} 점검",
+                        "question": f"{art.get('shortTitle', '오늘의 경제 뉴스')} 관련 가장 합리적인 지갑 방어 습관은?",
+                        "subcontext": "실생활 재무 건전성을 지키는 관점에서 선택해 보세요.",
+                        "options": [
+                            {
+                                "text": "① 예산과 리스크를 먼저 점검하고 분할·계획적으로 대응한다",
+                                "isBest": True,
+                                "scoreDelta": 20,
+                                "gradeTitle": "현명한 지갑 방어!",
+                                "gradeSub": "원칙에 따른 차분한 선택이에요.",
+                                "moneyBadge": "+20만 원 방어 감각 획득",
+                                "rankText": "경제 감각 상위 12% 🛡️",
+                                "explanation": "경제 변수가 커질 때는 충동적인 결정보다 계획과 리스크 점검이 유리합니다."
+                            },
+                            {
+                                "text": "② 계획 없이 한 번에 큰 금액을 투입하거나 지출한다",
+                                "isBest": False,
+                                "scoreDelta": 5,
+                                "gradeTitle": "한 번 더 생각해 봐요!",
+                                "gradeSub": "변동성과 지출 부담이 커질 수 있어요.",
+                                "moneyBadge": "-15만 원 주의 시뮬레이션",
+                                "rankText": "경제 감각 워밍업 단계 🌱",
+                                "explanation": "무리한 일시 결정은 예상치 못한 손실이나 지출 압박으로 이어질 수 있습니다."
+                            }
+                        ]
+                    }
+                    for q_num in (1, 2, 3)
+                ]
+        art.setdefault("id", f"news-{idx + 1}")
+
     return parsed
 
 
