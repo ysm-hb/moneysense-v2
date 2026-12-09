@@ -18,32 +18,32 @@ RSS_FEEDS = [
 ]
 
 GEMINI_CANDIDATE_MODELS = [
+    "gemini-3-flash-preview",
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
     "gemini-2.0-flash",
     "gemini-2.0-flash-lite",
 ]
 
+EXCLUDED_MODEL_KEYWORDS = (
+    "image",
+    "imagen",
+    "veo",
+    "audio",
+    "embedding",
+    "tts",
+    "live",
+)
+
 KST = timezone(timedelta(hours=9))
 
 
-def fetch_rss_headlines(max_items=9):
-    """공개 RSS에서 최신 경제 뉴스 제목, 출처, 원문 URL만 안전하게 수집합니다."""
-    collected = []
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; MoneySenseBot/1.0)"}
-
-    for source_name, url in RSS_FEEDS:
-        try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=10) as response:
-                xml_data = response.read()
-                root = ET.fromstring(xml_data)
-
-                for item in root.findall(".//item")[:4]:
-                    title_el = item.find("title")
-                    link_el = item.find("link")
-                    if title_el is not None and link_el is not None:
-                        title = (title_el.text or "").strip()
+def is_text_generation_model(model_name):
+    """텍스트 및 구조화된 JSON 생성이 가능한 Gemini 모델인지 판별합니다."""
+    lowered = (model_name or "").lower()
+    if not lowered:
+        return False
+    return not any(keyword in lowered for keyword in EXCLUDED_MODEL_KEYWORDS)
                         link = (link_el.text or "").strip()
                         if title and link:
                             collected.append({
@@ -61,7 +61,7 @@ def fetch_rss_headlines(max_items=9):
 
 
 def call_gemini_with_fallback(api_key, prompt):
-    """사용 가능한 Gemini 모델을 동적 조회 및 후보 목록 순으로 시도하며 JSON 응답을 받아옵니다."""
+    """사용 가능한 Gemini 텍스트 모델을 동적 조회 및 후보 목록 순으로 시도하며 JSON 응답을 받아옵니다."""
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
@@ -72,7 +72,7 @@ def call_gemini_with_fallback(api_key, prompt):
     encoded_body = json.dumps(payload).encode("utf-8")
     last_error = None
 
-    # 1. ListModels를 호출해 현재 API 키에서 generateContent를 지원하는 모델 목록을 동적으로 확보합니다.
+    # 1. ListModels를 호출해 현재 API 키에서 generateContent를 지원하는 텍스트 모델을 동적으로 확보합니다.
     discovered_models = []
     try:
         list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
@@ -81,15 +81,15 @@ def call_gemini_with_fallback(api_key, prompt):
             for m in list_data.get("models", []):
                 methods = m.get("supportedGenerationMethods") or []
                 raw_name = (m.get("name") or "").replace("models/", "")
-                if "generateContent" in methods and "flash" in raw_name.lower():
+                if "generateContent" in methods and is_text_generation_model(raw_name):
                     discovered_models.append(raw_name)
     except Exception as e:
         print(f"[안내] 사용 가능 모델 목록 조회 중 경고(기본 후보 목록으로 진행): {e}")
 
-    # 2. 동적으로 찾은 Flash 모델을 앞세우고, 사전 정의된 후보 목록을 이어서 중복 없이 시도합니다.
+    # 2. 사전 정의된 안정 후보 목록을 우선 배치하고, 동적으로 발견된 텍스트 모델을 이어서 시도합니다.
     ordered_models = []
-    for candidate in discovered_models + GEMINI_CANDIDATE_MODELS:
-        if candidate and candidate not in ordered_models:
+    for candidate in GEMINI_CANDIDATE_MODELS + discovered_models:
+        if candidate and is_text_generation_model(candidate) and candidate not in ordered_models:
             ordered_models.append(candidate)
 
     for model_name in ordered_models:
@@ -104,10 +104,17 @@ def call_gemini_with_fallback(api_key, prompt):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=45) as resp:
+            with urllib.request.urlopen(req, timeout=60) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
-                text_output = result["candidates"][0]["content"]["parts"][0]["text"]
-                return json.loads(text_output), model_name
+                candidates = result.get("candidates") or []
+                parts = (((candidates[0] or {}).get("content") or {}).get("parts")) or []
+                text_output = (parts[0] or {}).get("text", "")
+                cleaned_text = text_output.strip()
+                if cleaned_text.startswith("```"):
+                    lines = cleaned_text.splitlines()
+                    if len(lines) >= 2:
+                        cleaned_text = "\n".join(lines[1:-1]).strip()
+                return json.loads(cleaned_text), model_name
         except urllib.error.HTTPError as e:
             err_body = ""
             try:
@@ -120,14 +127,7 @@ def call_gemini_with_fallback(api_key, prompt):
             print(f"[안내] 모델 {model_name} 예외 발생: {e}")
             last_error = e
 
-    raise last_error or RuntimeError("모든 Gemini 모델 호출에 실패했습니다.")
-
-
-def generate_moneysense_json(headlines):
-    """Gemini API를 호출해 저작권 안전한 창작 비유 요약 및 시나리오 퀴즈를 생성합니다."""
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.")
+    raise last_error or RuntimeError("모든 Gemini 텍스트 모델 호출에 실패했습니다.")
 
     today_str = datetime.now(KST).strftime("%Y.%m.%d")
 
@@ -207,42 +207,119 @@ def generate_moneysense_json(headlines):
           "action": "지금 당장 할 일 1가지 구체적 행동"
         }}
       }},
-      "quiz": {{
-        "question": "실생활 돈 감각을 묻는 10초 시나리오 질문",
-        "subcontext": "구체적인 금액과 상황이 담긴 보조 설명 1문장",
-        "options": [
-          {{
-            "text": "① 가장 현명한 선택지",
-            "isBest": true,
-            "scoreDelta": 30,
-            "gradeTitle": "최고의 선택!",
-            "gradeSub": "한 줄 칭찬",
-            "moneyBadge": "+30만 원 방어 성공!",
-            "rankText": "경제 감각 상위 10% 🛡️",
-            "explanation": "왜 이 선택이 가장 유리한지 2문장 해설"
-          }},
-          {{
-            "text": "② 아쉽지만 무난한 선택지",
-            "isBest": false,
-            "scoreDelta": 15,
-            "gradeTitle": "아쉽지만 선방!",
-            "gradeSub": "한 줄 피드백",
-            "moneyBadge": "-10만 원 기회비용 발생",
-            "rankText": "경제 감각 상위 40% 👍",
-            "explanation": "왜 아쉬운지 2문장 해설"
-          }},
-          {{
-            "text": "③ 위험하거나 손해 보는 선택지",
-            "isBest": false,
-            "scoreDelta": 5,
-            "gradeTitle": "지갑 위기 경보!",
-            "gradeSub": "한 줄 경고",
-            "moneyBadge": "-45만 원 손실 위험",
-            "rankText": "경제 감각 워밍업 단계 🌱",
-            "explanation": "왜 위험한지 2문장 해설"
-          }}
-        ]
-      }}
+      "quizzes": [
+        {{
+          "stepLabel": "Q1 개념",
+          "question": "이 뉴스의 핵심 경제 용어나 원리를 묻는 기초 질문",
+          "subcontext": "기초 개념 이해를 돕는 상황 설명 1문장",
+          "options": [
+            {{
+              "text": "① 가장 정확한 개념 선택지",
+              "isBest": true,
+              "scoreDelta": 20,
+              "gradeTitle": "정확한 개념 이해!",
+              "gradeSub": "핵심 원리를 정확히 짚었어요.",
+              "moneyBadge": "+20만 원 개념 감각 획득",
+              "rankText": "경제 감각 상위 12% 🛡️",
+              "explanation": "왜 정답인지 2문장 해설"
+            }},
+            {{
+              "text": "② 헷갈리기 쉬운 오답 선택지",
+              "isBest": false,
+              "scoreDelta": 5,
+              "gradeTitle": "개념을 다시 확인해 봐요!",
+              "gradeSub": "핵심 원리를 반대로 이해했어요.",
+              "moneyBadge": "-15만 원 오해 시뮬레이션",
+              "rankText": "경제 감각 워밍업 단계 🌱",
+              "explanation": "왜 오답인지 2문장 해설"
+            }},
+            {{
+              "text": "③ 극단적인 오해 선택지",
+              "isBest": false,
+              "scoreDelta": 5,
+              "gradeTitle": "현실과 다른 시나리오예요!",
+              "gradeSub": "경제 원리를 다시 점검해 보세요.",
+              "moneyBadge": "-20만 원 오해 시뮬레이션",
+              "rankText": "경제 감각 워밍업 단계 🌱",
+              "explanation": "왜 오답인지 2문장 해설"
+            }}
+          ]
+        }},
+        {{
+          "stepLabel": "Q2 실전",
+          "question": "실생활 지갑 의사결정을 묻는 10초 시나리오 질문",
+          "subcontext": "구체적인 금액과 상황이 담긴 보조 설명 1문장",
+          "options": [
+            {{
+              "text": "① 가장 현명한 실전 선택지",
+              "isBest": true,
+              "scoreDelta": 30,
+              "gradeTitle": "최고의 선택!",
+              "gradeSub": "한 줄 칭찬",
+              "moneyBadge": "+35만 원 지갑 방어 성공!",
+              "rankText": "경제 감각 상위 9% 🛡️",
+              "explanation": "왜 이 선택이 가장 유리한지 2문장 해설"
+            }},
+            {{
+              "text": "② 아쉽지만 무난한 선택지",
+              "isBest": false,
+              "scoreDelta": 15,
+              "gradeTitle": "아쉽지만 선방!",
+              "gradeSub": "한 줄 피드백",
+              "moneyBadge": "-12만 원 기회비용 발생",
+              "rankText": "경제 감각 상위 40% 👍",
+              "explanation": "왜 아쉬운지 2문장 해설"
+            }},
+            {{
+              "text": "③ 위험하거나 손해 보는 선택지",
+              "isBest": false,
+              "scoreDelta": 5,
+              "gradeTitle": "지갑 위기 경보!",
+              "gradeSub": "한 줄 경고",
+              "moneyBadge": "-45만 원 손실 위험",
+              "rankText": "경제 감각 워밍업 단계 🌱",
+              "explanation": "왜 위험한지 2문장 해설"
+            }}
+          ]
+        }},
+        {{
+          "stepLabel": "Q3 방어",
+          "question": "금융 소비자의 리스크 관리 및 지출 방어 습관을 묻는 질문",
+          "subcontext": "장기적 재무 건전성을 점검하는 상황 설명 1문장",
+          "options": [
+            {{
+              "text": "① 가장 안전한 리스크 방어 선택지",
+              "isBest": true,
+              "scoreDelta": 25,
+              "gradeTitle": "완벽한 리스크 방어!",
+              "gradeSub": "지갑을 지키는 습관을 실천했어요.",
+              "moneyBadge": "+25만 원 리스크 방어 효과",
+              "rankText": "경제 감각 상위 10% 🛡️",
+              "explanation": "왜 안전한지 2문장 해설"
+            }},
+            {{
+              "text": "② 조금 아쉬운 관리 습관 선택지",
+              "isBest": false,
+              "scoreDelta": 10,
+              "gradeTitle": "조금만 더 꼼꼼히!",
+              "gradeSub": "효율을 더 높일 수 있는 여지가 있어요.",
+              "moneyBadge": "-10만 원 비효율 발생",
+              "rankText": "경제 감각 상위 45% 👍",
+              "explanation": "왜 아쉬운지 2문장 해설"
+            }},
+            {{
+              "text": "③ 과도한 빚이나 충동 지출 선택지",
+              "isBest": false,
+              "scoreDelta": 5,
+              "gradeTitle": "재무 건전성 주의!",
+              "gradeSub": "무리한 레버리지나 충동 소비는 위험해요.",
+              "moneyBadge": "-40만 원 부담 누적 위험",
+              "rankText": "경제 감각 워밍업 단계 🌱",
+              "explanation": "왜 위험한지 2문장 해설"
+            }}
+          ]
+        }}
+      ]
     }}
   ]
 }}
