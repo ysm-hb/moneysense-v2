@@ -6,7 +6,7 @@ from google import genai
 # 1. 기본 경로 및 클라이언트 설정
 PROMPTS_DIR = Path("prompts")
 OUTPUT_FILE = Path("ceo_approval_issue.md")
-MODEL_NAME = "gemini-2.5-flash"  # 무료 티어 지원 모델
+MODEL_NAME = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 PROMPT_FILES = [f"{i:02d}.txt" for i in range(1, 13)]
 
