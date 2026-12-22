@@ -8,26 +8,13 @@ PROMPTS_DIR = Path("prompts")
 OUTPUT_FILE = Path("ceo_approval_issue.md")
 MODEL_NAME = "gemini-2.5-flash"  # 무료 티어 지원 모델
 
-PROMPT_FILES = [
-    "01_trend_researcher.txt",
-    "02_legal_reviewer.txt",
-    "03_news_curator.txt",
-    "04_quiz_reviewer.txt",
-    "05_system_qa.txt",
-    "06_story_writer.txt",
-    "07_visual_director.txt",
-    "08_video_editor.txt",
-    "09_channel_manager.txt",
-    "10_data_analyst.txt",
-    "11_zero_cost_architect.txt",
-    "12_ceo_briefing.txt",
-]
+PROMPT_FILES = [f"{i:02d}.txt" for i in range(1, 13)]
 
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 
 def load_prompts() -> dict[str, str]:
-    """prompts/ 폴더의 12개 파일을 모두 읽어 검증한다."""
+    """prompts/ 폴더의 01.txt ~ 12.txt 파일을 모두 읽어 검증한다."""
     prompts = {}
     missing = []
     empty = []
@@ -73,36 +60,36 @@ def main():
     perf_data = os.environ.get("PERF_DATA", "데이터 미입력 (초기 회차)")
 
     # --- Step 1: 리서치 · 큐레이션 · 점검 ---
-    trend_out = run_agent(prompts["01_trend_researcher.txt"], f"오늘의 주제: {raw_news}")
-    news_out = run_agent(prompts["03_news_curator.txt"], f"원본 뉴스: {raw_news}")
-    quiz_out = run_agent(prompts["04_quiz_reviewer.txt"], f"큐레이션 결과:\n{news_out}")
-    qa_out = run_agent(prompts["05_system_qa.txt"], f"시스템 로그:\n{qa_log}")
+    trend_out = run_agent(prompts["01.txt"], f"오늘의 주제: {raw_news}")
+    news_out = run_agent(prompts["03.txt"], f"원본 뉴스: {raw_news}")
+    quiz_out = run_agent(prompts["04.txt"], f"큐레이션 결과:\n{news_out}")
+    qa_out = run_agent(prompts["05.txt"], f"시스템 로그:\n{qa_log}")
 
     # --- Step 2: 숏폼 대본 작성 & 법무·컴플라이언스 검수 ---
     story_draft = run_agent(
-        prompts["06_story_writer.txt"],
+        prompts["06.txt"],
         f"[오늘의 뉴스]\n{news_out}\n\n[트렌드 가이드]\n{trend_out}",
     )
-    legal_out = run_agent(prompts["02_legal_reviewer.txt"], story_draft)
+    legal_out = run_agent(prompts["02.txt"], story_draft)
 
     # --- Step 3: 제작 패키지 (비주얼 · 편집 · 채널) ---
-    visual_out = run_agent(prompts["07_visual_director.txt"], legal_out)
-    editor_out = run_agent(prompts["08_video_editor.txt"], legal_out)
+    visual_out = run_agent(prompts["07.txt"], legal_out)
+    editor_out = run_agent(prompts["08.txt"], legal_out)
     channel_out = run_agent(
-        prompts["09_channel_manager.txt"],
+        prompts["09.txt"],
         f"[확정 대본]\n{legal_out}\n\n[뉴스 요약]\n{news_out}",
     )
 
     # --- Step 4: 데이터 분석 · 0원 점검 ---
-    analyst_out = run_agent(prompts["10_data_analyst.txt"], f"성과 데이터: {perf_data}")
+    analyst_out = run_agent(prompts["10.txt"], f"성과 데이터: {perf_data}")
     cost_out = run_agent(
-        prompts["11_zero_cost_architect.txt"],
+        prompts["11.txt"],
         f"일일 에이전트 호출 수: 12회 / 모델: {MODEL_NAME}",
     )
 
     # --- Step 5: CEO 최종 브리핑 카드 ---
     ceo_briefing = run_agent(
-        prompts["12_ceo_briefing.txt"],
+        prompts["12.txt"],
         f"[뉴스]\n{news_out}\n\n[법무 검수 결과]\n{legal_out}\n\n"
         f"[채널 메타데이터]\n{channel_out}\n\n[비용 점검]\n{cost_out}",
     )
