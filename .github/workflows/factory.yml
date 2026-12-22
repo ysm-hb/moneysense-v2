@@ -1,0 +1,44 @@
+name: MoneySense 12-Agent Factory
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "0 23 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  run-factory:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install google-genai
+
+      - name: Run 12-agent pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/run_factory.py
+
+      - name: Create CEO approval GitHub Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync("ceo_approval_issue.md", "utf8");
+            const title = `[CEO 승인 대기] ${new Date().toISOString().slice(0, 10)} 머니센스 숏폼 패키지`;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body
+            });
