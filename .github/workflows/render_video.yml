@@ -23,6 +23,9 @@ jobs:
       - name: Install FFmpeg and Korean font
         run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
 
+      - name: Install edge-tts
+        run: pip install edge-tts
+
       - name: Render short-form video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
