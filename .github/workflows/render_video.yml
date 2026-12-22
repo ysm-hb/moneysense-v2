@@ -1,0 +1,56 @@
+name: MoneySense Render Video (Stage 1)
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  render-if-draft-approved:
+    if: github.event.label.name == 'approved-draft'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and Korean font
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
+
+      - name: Render short-form video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/render_video.py
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moneysense-short-${{ github.event.issue.number }}
+          path: out/moneysense_short.mp4
+
+      - name: Mark issue ready for Stage 2 review
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNumber = context.issue.number;
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              labels: ["video-ready"]
+            });
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: "1차 승인 완료 — 영상 제작이 끝났습니다! Actions 탭의 Artifacts에서 `moneysense-short` 영상을 다운받아 확인한 뒤, 마음에 들면 `approved-publish` 라벨을 붙여 주세요."
+            });
